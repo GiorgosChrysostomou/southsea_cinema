@@ -1,232 +1,174 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
-import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:southsea_cinema/models/customer_settings.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/settings_repository.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
-import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
-Future<void> pumpSettings(WidgetTester tester) async {
+const String testUid = 'settings-test-user';
+
+Future<SettingsRepository> pumpSettings(
+  WidgetTester tester, {
+  CustomerSettings? savedSettings,
+  bool signedIn = true,
+}) async {
+  final FakeFirebaseFirestore firestore = FakeFirebaseFirestore();
+  if (savedSettings != null) {
+    await firestore.collection('users').doc(testUid).set(savedSettings.toMap());
+  }
+  final SettingsRepository settingsRepository =
+      SettingsRepository(firestore: firestore);
+  final AuthRepository authRepository = AuthRepository(
+    firebaseAuth: MockFirebaseAuth(
+      mockUser: MockUser(uid: testUid, email: 'account@example.com'),
+      signedIn: signedIn,
+    ),
+  );
+
   await tester.pumpWidget(
     MaterialApp(
       home: SettingsView(
-        isDarkMode: true,
-        onDarkModeChanged: _ignoreDarkModeChange,
-        authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
+        authRepository: authRepository,
+        settingsRepository: settingsRepository,
       ),
+      routes: {
+        '/auth': (context) => const Scaffold(body: Text('Authentication page')),
+      },
     ),
   );
   await tester.pumpAndSettle();
+  return settingsRepository;
 }
 
-Future<void> _ignoreDarkModeChange(bool value) async {}
+Future<void> tapEdit(WidgetTester tester) async {
+  await tester.tap(find.text('Edit'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> toggleSwitch(WidgetTester tester, String title) async {
+  final Finder switchFinder = find.widgetWithText(SwitchListTile, title);
+  await tester.ensureVisible(switchFinder);
+  await tester.pumpAndSettle();
+  await tester.tap(switchFinder);
+  await tester.pumpAndSettle();
+}
 
 Future<void> tapSave(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('SAVE CHANGES'));
+  await tester.ensureVisible(find.text('SAVE SETTINGS'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('SAVE CHANGES'));
+  await tester.tap(find.text('SAVE SETTINGS'));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  setUp(() {
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
-  });
-
-  testWidgets('Settings form displays all fields', (WidgetTester tester) async {
-    await pumpSettings(tester);
-
-    expect(find.text('Customer Profile'), findsOneWidget);
-    expect(find.text('First Name'), findsOneWidget);
-    expect(find.text('Last Name'), findsOneWidget);
-    expect(find.text('Email Address'), findsOneWidget);
-    expect(find.text('Phone Number'), findsOneWidget);
-    expect(find.text('Email me cinema news'), findsOneWidget);
-    expect(find.text('SAVE CHANGES'), findsOneWidget);
-  });
-
-  testWidgets('Empty form displays validation errors',
+  testWidgets('shows the saved customer settings in view mode',
       (WidgetTester tester) async {
-    await pumpSettings(tester);
-
-    await tester.ensureVisible(find.text('SAVE CHANGES'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('SAVE CHANGES'));
-    await tester.pump();
-
-    expect(find.text('Please enter your first name'), findsOneWidget);
-    expect(find.text('Please enter your last name'), findsOneWidget);
-    expect(find.text('Please enter a valid email address'), findsOneWidget);
-    expect(find.text('Please enter your phone number'), findsOneWidget);
-  });
-
-  testWidgets('Empty preferences leave the form empty and news off',
-      (WidgetTester tester) async {
-    await pumpSettings(tester);
-
-    final Finder fields = find.byType(TextFormField);
-    for (int i = 0; i < 4; i++) {
-      final TextFormField field = tester.widget<TextFormField>(fields.at(i));
-      expect(field.controller!.text, isEmpty);
-    }
-
-    final SwitchListTile newsSwitch = tester.widget<SwitchListTile>(
-      find.widgetWithText(SwitchListTile, 'Email me cinema news'),
-    );
-    expect(newsSwitch.value, isFalse);
-
-    final SwitchListTile darkModeSwitch = tester.widget<SwitchListTile>(
-      find.widgetWithText(SwitchListTile, 'Dark mode'),
-    );
-    expect(darkModeSwitch.value, isTrue);
-  });
-
-  testWidgets('Saved profile is loaded when the page opens',
-      (WidgetTester tester) async {
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.withData({
-      profileFirstNameKey: 'Sam',
-      profileLastNameKey: 'Example',
-      profileEmailKey: 'sam.example@example.com',
-      profilePhoneKey: '07700 900123',
-      profileEmailNewsKey: true,
-    });
-
-    await pumpSettings(tester);
-
-    expect(find.text('Sam'), findsOneWidget);
-    expect(find.text('Example'), findsOneWidget);
-    expect(find.text('sam.example@example.com'), findsOneWidget);
-    expect(find.text('07700 900123'), findsOneWidget);
-
-    final SwitchListTile newsSwitch = tester.widget<SwitchListTile>(
-      find.widgetWithText(SwitchListTile, 'Email me cinema news'),
-    );
-    expect(newsSwitch.value, isTrue);
-  });
-
-  testWidgets('Shows a message when the appearance setting cannot be saved',
-      (WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SettingsView(
-          isDarkMode: true,
-          onDarkModeChanged: (_) async {
-            throw StateError('preference write failed');
-          },
-          authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
-        ),
+    await pumpSettings(
+      tester,
+      savedSettings: const CustomerSettings(
+        fullName: 'Sam Example',
+        address: '12 Southsea Road',
+        email: 'sam@example.com',
+        patronNumber: 'SC-2048',
+        emailNews: true,
+        darkMode: false,
       ),
     );
-    await tester.pumpAndSettle();
 
-    final Finder darkModeSwitch =
-        find.widgetWithText(SwitchListTile, 'Dark mode');
-    await tester.ensureVisible(darkModeSwitch);
-    await tester.tap(darkModeSwitch);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Could not save appearance setting.'), findsOneWidget);
-    expect(tester.widget<SwitchListTile>(darkModeSwitch).value, isTrue);
+    expect(find.text('Full Name: Sam Example'), findsOneWidget);
+    expect(find.text('Address: 12 Southsea Road'), findsOneWidget);
+    expect(find.text('Email Address: sam@example.com'), findsOneWidget);
+    expect(find.text('Patron Number: SC-2048'), findsOneWidget);
+    expect(find.text('Receive news by email: Yes'), findsOneWidget);
+    expect(find.text('Dark mode: Off'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
   });
 
-  testWidgets('Saving stores the profile under the named keys',
+  testWidgets('new users see empty profile fields and dark mode by default',
       (WidgetTester tester) async {
-    await pumpSettings(tester);
+    final SettingsRepository repository = await pumpSettings(tester);
 
-    final Finder fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Sam');
-    await tester.enterText(fields.at(1), 'Example');
-    await tester.enterText(fields.at(2), 'sam.example@example.com');
-    await tester.enterText(fields.at(3), '07700 900123');
-
-    final Finder newsSwitchFinder =
-        find.widgetWithText(SwitchListTile, 'Email me cinema news');
-    await tester.ensureVisible(newsSwitchFinder);
-    await tester.pumpAndSettle();
-    await tester.tap(newsSwitchFinder);
-    await tester.pumpAndSettle();
-
-    await tapSave(tester);
-
-    expect(find.text('Profile updated successfully!'), findsOneWidget);
-
-    final SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    expect(await prefs.getString(profileFirstNameKey), 'Sam');
-    expect(await prefs.getString(profileLastNameKey), 'Example');
-    expect(await prefs.getString(profileEmailKey), 'sam.example@example.com');
-    expect(await prefs.getString(profilePhoneKey), '07700 900123');
-    expect(await prefs.getBool(profileEmailNewsKey), isTrue);
-  });
-
-  testWidgets('Editing saved values and saving updates the stored profile',
-      (WidgetTester tester) async {
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.withData({
-      profileFirstNameKey: 'Sam',
-      profileLastNameKey: 'Example',
-      profileEmailKey: 'sam.example@example.com',
-      profilePhoneKey: '07700 900123',
-      profileEmailNewsKey: true,
-    });
-
-    await pumpSettings(tester);
-
-    final Finder fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Alex');
-    await tester.enterText(fields.at(2), 'alex.example@example.com');
-
-    final Finder newsSwitch =
-        find.widgetWithText(SwitchListTile, 'Email me cinema news');
-    await tester.ensureVisible(newsSwitch);
-    await tester.pumpAndSettle();
-    await tester.tap(newsSwitch);
-    await tester.pumpAndSettle();
-
-    await tapSave(tester);
-
-    final SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    expect(await prefs.getString(profileFirstNameKey), 'Alex');
-    expect(await prefs.getString(profileLastNameKey), 'Example');
-    expect(await prefs.getString(profileEmailKey), 'alex.example@example.com');
-    expect(await prefs.getString(profilePhoneKey), '07700 900123');
-    expect(await prefs.getBool(profileEmailNewsKey), isFalse);
-  });
-
-  testWidgets('Saved profile is still there when the form is reopened',
-      (WidgetTester tester) async {
-    await pumpSettings(tester);
-
-    final Finder fields = find.byType(TextFormField);
-    await tester.enterText(fields.at(0), 'Sam');
-    await tester.enterText(fields.at(1), 'Example');
-    await tester.enterText(fields.at(2), 'sam.example@example.com');
-    await tester.enterText(fields.at(3), '07700 900123');
-
-    final Finder newsSwitch =
-        find.widgetWithText(SwitchListTile, 'Email me cinema news');
-    await tester.ensureVisible(newsSwitch);
-    await tester.pumpAndSettle();
-    await tester.tap(newsSwitch);
-    await tester.pumpAndSettle();
-
-    await tapSave(tester);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpAndSettle();
-
-    await pumpSettings(tester);
-
-    expect(find.text('Sam'), findsOneWidget);
-    expect(find.text('Example'), findsOneWidget);
-    expect(find.text('sam.example@example.com'), findsOneWidget);
-    expect(find.text('07700 900123'), findsOneWidget);
-
-    final SwitchListTile newsSwitchTile = tester.widget<SwitchListTile>(
-      find.widgetWithText(SwitchListTile, 'Email me cinema news'),
+    expect(find.text('Full Name: '), findsOneWidget);
+    expect(find.text('Address: '), findsOneWidget);
+    expect(find.text('Email Address: '), findsOneWidget);
+    expect(find.text('Patron Number: '), findsOneWidget);
+    expect(find.text('Receive news by email: No'), findsOneWidget);
+    expect(find.text('Dark mode: On'), findsOneWidget);
+    expect(
+      (await repository.loadSettings(testUid)).toMap(),
+      const CustomerSettings().toMap(),
     );
-    expect(newsSwitchTile.value, isTrue);
+  });
+
+  testWidgets('cancel discards profile and switch changes',
+      (WidgetTester tester) async {
+    const CustomerSettings saved = CustomerSettings(
+      fullName: 'Sam Example',
+      address: '12 Southsea Road',
+      email: 'sam@example.com',
+      patronNumber: 'SC-2048',
+      emailNews: true,
+      darkMode: true,
+    );
+    final SettingsRepository repository = await pumpSettings(
+      tester,
+      savedSettings: saved,
+    );
+
+    await tapEdit(tester);
+    await tester.enterText(find.byType(TextFormField).at(0), 'Alex Changed');
+    await tester.enterText(find.byType(TextFormField).at(1), 'New address');
+    await toggleSwitch(tester, 'Receive news by email');
+    await toggleSwitch(tester, 'Dark mode');
+    await tester.ensureVisible(find.text('CANCEL'));
+    await tester.tap(find.text('CANCEL'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Full Name: Sam Example'), findsOneWidget);
+    expect(find.text('Address: 12 Southsea Road'), findsOneWidget);
+    expect(find.text('Receive news by email: Yes'), findsOneWidget);
+    expect(find.text('Dark mode: On'), findsOneWidget);
+    expect((await repository.loadSettings(testUid)).toMap(), saved.toMap());
+  });
+
+  testWidgets('saves edited profile and preferences to Firestore',
+      (WidgetTester tester) async {
+    final SettingsRepository repository = await pumpSettings(tester);
+
+    await tapEdit(tester);
+    await tester.enterText(find.byType(TextFormField).at(0), 'Sam Example');
+    await tester.enterText(
+        find.byType(TextFormField).at(1), '12 Southsea Road');
+    await tester.enterText(
+      find.byType(TextFormField).at(2),
+      'sam@example.com',
+    );
+    await tester.enterText(find.byType(TextFormField).at(3), 'SC-2048');
+    await toggleSwitch(tester, 'Receive news by email');
+    await toggleSwitch(tester, 'Dark mode');
+
+    await tapSave(tester);
+
+    expect(find.text('Settings saved successfully.'), findsOneWidget);
+    expect(find.text('Full Name: Sam Example'), findsOneWidget);
+    expect(find.text('Address: 12 Southsea Road'), findsOneWidget);
+    expect(find.text('Email Address: sam@example.com'), findsOneWidget);
+    expect(find.text('Patron Number: SC-2048'), findsOneWidget);
+    expect(find.text('Receive news by email: Yes'), findsOneWidget);
+    expect(find.text('Dark mode: Off'), findsOneWidget);
+    expect(
+      (await repository.loadSettings(testUid)).toMap(),
+      const CustomerSettings(
+        fullName: 'Sam Example',
+        address: '12 Southsea Road',
+        email: 'sam@example.com',
+        patronNumber: 'SC-2048',
+        emailNews: true,
+        darkMode: false,
+      ).toMap(),
+    );
   });
 }

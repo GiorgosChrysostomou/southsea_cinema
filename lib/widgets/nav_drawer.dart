@@ -78,6 +78,7 @@ class _AccountHeader extends StatelessWidget {
 
     return StreamBuilder<User?>(
       stream: authRepository.authStateChanges,
+      initialData: authRepository.currentUser,
       builder: (context, snapshot) {
         final User? user = snapshot.data;
 

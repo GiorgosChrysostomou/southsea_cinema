@@ -1,6 +1,8 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/firebase_options.dart';
 import 'package:southsea_cinema/views/home_view.dart';
@@ -9,8 +11,7 @@ import 'package:southsea_cinema/views/auth_view.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
-
-const String darkModePreferenceKey = 'dark_mode_enabled';
+import 'package:southsea_cinema/repositories/settings_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,11 +24,13 @@ Future<void> main() async {
 class SouthseaCinemaApp extends StatefulWidget {
   final AuthRepository? authRepository;
   final MovieRepository? movieRepository;
+  final SettingsRepository? settingsRepository;
 
   const SouthseaCinemaApp({
     super.key,
     this.authRepository,
     this.movieRepository,
+    this.settingsRepository,
   });
 
   @override
@@ -35,30 +38,67 @@ class SouthseaCinemaApp extends StatefulWidget {
 }
 
 class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
-  final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
+  late final AuthRepository _authRepository;
+  late final SettingsRepository _settingsRepository;
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<User?>? _authSubscription;
   bool _isDarkMode = true;
-  bool _userChangedTheme = false;
+  int _settingsLoadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadDarkMode();
+    _authRepository = widget.authRepository ?? AuthRepository();
+    _settingsRepository = widget.settingsRepository ?? SettingsRepository();
+    _authSubscription = _authRepository.authStateChanges.listen(
+      _handleAuthStateChanged,
+      onError: _handleAuthStateError,
+    );
   }
 
-  Future<void> _loadDarkMode() async {
-    final bool? savedDarkMode = await _prefs.getBool(darkModePreferenceKey);
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
 
-    if (!mounted || _userChangedTheme) return;
+  void _handleAuthStateChanged(User? user) {
+    final int generation = ++_settingsLoadGeneration;
+
+    if (user == null) {
+      _applyDarkMode(true);
+      return;
+    }
 
     setState(() {
-      _isDarkMode = savedDarkMode ?? true;
+      _isDarkMode = true;
     });
+    unawaited(_loadUserSettings(user, generation));
   }
 
-  Future<void> _setDarkMode(bool isDarkMode) async {
-    _userChangedTheme = true;
-    await _prefs.setBool(darkModePreferenceKey, isDarkMode);
+  Future<void> _loadUserSettings(User user, int generation) async {
+    try {
+      final settings = await _settingsRepository.loadSettings(user.uid);
+      if (!mounted || generation != _settingsLoadGeneration) return;
 
+      _applyDarkMode(settings.darkMode);
+    } catch (error) {
+      if (!mounted || generation != _settingsLoadGeneration) return;
+
+      _applyDarkMode(true);
+      _showSettingsError('Could not load account settings: $error');
+    }
+  }
+
+  void _handleAuthStateError(Object error, StackTrace stackTrace) {
+    _settingsLoadGeneration++;
+    _applyDarkMode(true);
+    _showSettingsError('Could not read account state: $error');
+  }
+
+  void _applyDarkMode(bool isDarkMode) {
+    _settingsLoadGeneration++;
     if (!mounted) return;
 
     setState(() {
@@ -66,9 +106,16 @@ class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
     });
   }
 
+  void _showSettingsError(String message) {
+    _scaffoldMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      scaffoldMessengerKey: _scaffoldMessengerKey,
       title: appTitle,
       debugShowCheckedModeBanner: false,
       theme: ThemeData.light().copyWith(
@@ -110,15 +157,14 @@ class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
       routes: {
         '/': (context) => HomeView(
               repository: widget.movieRepository,
-              authRepository: widget.authRepository,
+              authRepository: _authRepository,
             ),
-        '/basket': (context) =>
-            BasketView(authRepository: widget.authRepository),
-        '/auth': (context) => AuthView(authRepository: widget.authRepository),
+        '/basket': (context) => BasketView(authRepository: _authRepository),
+        '/auth': (context) => AuthView(authRepository: _authRepository),
         '/settings': (context) => SettingsView(
-              isDarkMode: _isDarkMode,
-              onDarkModeChanged: _setDarkMode,
-              authRepository: widget.authRepository,
+              onDarkModeChanged: _applyDarkMode,
+              authRepository: _authRepository,
+              settingsRepository: _settingsRepository,
             ),
       },
     );

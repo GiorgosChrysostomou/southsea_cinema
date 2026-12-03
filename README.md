@@ -2,7 +2,7 @@
 
 This repository contains coursework for the **Programming Applications and Programming Languages (M30235)** and **User Experience Design and Implementation (M32605)** modules at the University of Portsmouth.
 
-The app is a Flutter implementation of the [Southsea Cinema website](https://southseacinema.savoysystems.co.uk/SouthseaCinema.dll/). It lets customers browse screenings, choose tickets, manage a basket, and save bookings and profile preferences locally.
+The app is a Flutter implementation of the [Southsea Cinema website](https://southseacinema.savoysystems.co.uk/SouthseaCinema.dll/). It lets customers browse screenings, choose tickets, manage a basket, save bookings locally, and sync their profile and appearance settings to Firestore.
 
 ## Features
 
@@ -11,8 +11,8 @@ The app is a Flutter implementation of the [Southsea Cinema website](https://sou
 - Review ticket quantities and totals, remove tickets, or clear the basket.
 - Check out to save a numbered booking (for example, `SC-0004`) and its film, quantity, and unit-price rows in a local SQLite database.
 - View past bookings. A new database is initialized with three sample bookings.
-- Save customer name, email, phone number, and cinema-news preference with `SharedPreferencesAsync`.
-- Switch between light and dark themes. The selected theme is saved with `SharedPreferencesAsync`; dark mode is the default.
+- Save a customer profile and email-news preference in the signed-in user's Firestore document.
+- Switch between light and dark themes. The selected theme is saved with the signed-in user's Firestore settings; signed-out users and new profiles default to dark mode.
 - Create an account or log in with Firebase email/password or Google authentication, and view or sign out of the account from the navigation drawer.
 
 ## Platform
@@ -86,11 +86,13 @@ southsea_cinema/
 │   ├── models/
 │   │   ├── booking.dart          # Booking data model
 │   │   ├── booking_item.dart     # Per-film booking item data model
+│   │   ├── customer_settings.dart # Customer profile and appearance settings
 │   │   └── movie.dart            # Movie data model
 │   ├── repositories/
-│   │   ├── auth_repository.dart   # Firebase email/password authentication
+│   │   ├── auth_repository.dart   # Firebase email/password and Google authentication
 │   │   ├── basket_repository.dart # In-memory ticket basket
-│   │   └── movie_repository.dart  # Cloud Firestore movie loading
+│   │   ├── movie_repository.dart  # Cloud Firestore movie loading
+│   │   └── settings_repository.dart # Cloud Firestore user settings
 │   ├── views/
 │   │   ├── auth_view.dart        # Email/password login and account creation
 │   │   ├── basket_view.dart      # Basket, checkout, and past bookings
@@ -123,7 +125,6 @@ southsea_cinema/
 - `firebase_core`: initializes Firebase for the app.
 - `firebase_auth`: email/password authentication and account-state updates.
 - `cloud_firestore`: loads the movie catalogue from Cloud Firestore.
-- `shared_preferences`: device-local profile and theme preferences, using `SharedPreferencesAsync`.
 - `sqflite`: local SQLite database for bookings.
 - `path`: database file path construction.
 
@@ -134,5 +135,4 @@ southsea_cinema/
 - `flutter_test`: Flutter unit and widget testing.
 - `flutter_lints`: Dart and Flutter lint rules.
 - `mock_exceptions`: configure expected Firebase errors in tests.
-- `shared_preferences_platform_interface`: in-memory preferences in tests.
 - `sqflite_common_ffi`: FFI-backed SQLite database for tests.
