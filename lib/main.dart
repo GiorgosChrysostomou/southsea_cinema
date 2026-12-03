@@ -1,5 +1,4 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/constants.dart';
@@ -8,6 +7,7 @@ import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/auth_view.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 
 const String darkModePreferenceKey = 'dark_mode_enabled';
 
@@ -20,9 +20,9 @@ Future<void> main() async {
 }
 
 class SouthseaCinemaApp extends StatefulWidget {
-  final FirebaseAuth? auth;
+  final AuthRepository? authRepository;
 
-  const SouthseaCinemaApp({super.key, this.auth});
+  const SouthseaCinemaApp({super.key, this.authRepository});
 
   @override
   State<SouthseaCinemaApp> createState() => _SouthseaCinemaAppState();
@@ -102,13 +102,14 @@ class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
       initialRoute: '/',
       routes: {
-        '/': (context) => HomeView(auth: widget.auth),
-        '/basket': (context) => BasketView(auth: widget.auth),
-        '/auth': (context) => AuthView(auth: widget.auth),
+        '/': (context) => HomeView(authRepository: widget.authRepository),
+        '/basket': (context) =>
+            BasketView(authRepository: widget.authRepository),
+        '/auth': (context) => AuthView(authRepository: widget.authRepository),
         '/settings': (context) => SettingsView(
               isDarkMode: _isDarkMode,
               onDarkModeChanged: _setDarkMode,
-              auth: widget.auth,
+              authRepository: widget.authRepository,
             ),
       },
     );

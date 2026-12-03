@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/views/movie_listing.dart';
-
-import '../helpers/fake_firebase_auth.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
 void main() {
   late Movie movie;
@@ -18,7 +18,10 @@ void main() {
   Future<void> pumpListing(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: MovieListing(movie: movie, auth: FakeFirebaseAuth()),
+        home: MovieListing(
+          movie: movie,
+          authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
+        ),
       ),
     );
     await tester.pumpAndSettle();

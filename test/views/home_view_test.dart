@@ -7,13 +7,17 @@ import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/movie_listing.dart';
 import 'package:southsea_cinema/widgets/movie_card.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
-import '../helpers/fake_firebase_auth.dart';
 import '../helpers/fake_movie_repository.dart';
 
 Widget buildApp(MovieRepository repository) {
   return MaterialApp(
-    home: HomeView(repository: repository, auth: FakeFirebaseAuth()),
+    home: HomeView(
+      repository: repository,
+      authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
+    ),
   );
 }
 

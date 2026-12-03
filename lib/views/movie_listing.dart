@@ -1,16 +1,20 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/models/movie.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 
 class MovieListing extends StatefulWidget {
   final Movie movie;
-  final FirebaseAuth? auth;
+  final AuthRepository? authRepository;
 
-  const MovieListing({super.key, required this.movie, this.auth});
+  const MovieListing({
+    super.key,
+    required this.movie,
+    this.authRepository,
+  });
 
   @override
   State<MovieListing> createState() => _MovieListingState();
@@ -32,7 +36,7 @@ class _MovieListingState extends State<MovieListing> {
         ),
         title: const Text(appTitle),
       ),
-      drawer: NavDrawer(auth: widget.auth),
+      drawer: NavDrawer(authRepository: widget.authRepository),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(

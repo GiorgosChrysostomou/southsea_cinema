@@ -1,15 +1,19 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mock_exceptions/mock_exceptions.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/views/auth_view.dart';
+import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
-import '../helpers/fake_firebase_auth.dart';
-
-Future<void> pumpAuth(WidgetTester tester, FakeFirebaseAuth auth) async {
+Future<void> pumpAuth(
+    WidgetTester tester, AuthRepository authRepository) async {
   await tester.pumpWidget(
     MaterialApp(
       home: const Scaffold(body: Text('Previous screen')),
       routes: {
-        '/auth': (context) => AuthView(auth: auth),
+        '/auth': (context) => AuthView(authRepository: authRepository),
       },
     ),
   );
@@ -36,8 +40,10 @@ Future<void> enterCredentials(
 void main() {
   testWidgets('toggles auth modes and validates sign-up fields',
       (WidgetTester tester) async {
-    final FakeFirebaseAuth auth = FakeFirebaseAuth();
-    await pumpAuth(tester, auth);
+    final MockFirebaseAuth firebaseAuth = MockFirebaseAuth();
+    final AuthRepository authRepository =
+        AuthRepository(firebaseAuth: firebaseAuth);
+    await pumpAuth(tester, authRepository);
 
     expect(find.text("Don't have an account? Sign up"), findsOneWidget);
     expect(find.byKey(const Key('auth-confirm-password')), findsNothing);
@@ -54,7 +60,7 @@ void main() {
 
     expect(find.text('Enter a valid email address'), findsOneWidget);
     expect(find.text('Password must be at least 6 characters'), findsOneWidget);
-    expect(auth.signUpCalls, 0);
+    expect(authRepository.currentUser, isNull);
 
     await enterCredentials(
       tester,
@@ -68,7 +74,7 @@ void main() {
     expect(find.text('Enter a valid email address'), findsOneWidget);
     expect(find.text('Password must be at least 6 characters'), findsOneWidget);
     expect(find.text('Passwords do not match'), findsNothing);
-    expect(auth.signUpCalls, 0);
+    expect(authRepository.currentUser, isNull);
 
     await enterCredentials(
       tester,
@@ -79,7 +85,7 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
     await tester.pumpAndSettle();
     expect(find.text('Passwords do not match'), findsOneWidget);
-    expect(auth.signUpCalls, 0);
+    expect(authRepository.currentUser, isNull);
 
     await tester.enterText(
       find.byKey(const Key('auth-confirm-password')),
@@ -88,16 +94,18 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
     await tester.pumpAndSettle();
 
-    expect(auth.signUpCalls, 1);
-    expect(auth.lastEmail, 'sam@example.com');
-    expect(auth.lastPassword, 'secure1');
+    expect(authRepository.currentUser?.email, 'sam@example.com');
     expect(find.text('Previous screen'), findsOneWidget);
   });
 
   testWidgets('logs in and returns to the previous screen',
       (WidgetTester tester) async {
-    final FakeFirebaseAuth auth = FakeFirebaseAuth();
-    await pumpAuth(tester, auth);
+    final MockFirebaseAuth firebaseAuth = MockFirebaseAuth(
+      mockUser: MockUser(email: 'sam@example.com'),
+    );
+    final AuthRepository authRepository =
+        AuthRepository(firebaseAuth: firebaseAuth);
+    await pumpAuth(tester, authRepository);
     await enterCredentials(
       tester,
       email: 'sam@example.com',
@@ -107,20 +115,31 @@ void main() {
     await tester.tap(find.widgetWithText(ElevatedButton, 'Log in'));
     await tester.pumpAndSettle();
 
-    expect(auth.signInCalls, 1);
-    expect(auth.lastEmail, 'sam@example.com');
-    expect(auth.lastPassword, 'secure1');
+    expect(authRepository.currentUser?.email, 'sam@example.com');
     expect(find.text('Previous screen'), findsOneWidget);
   });
 
   testWidgets('shows Firebase authentication errors in a SnackBar',
       (WidgetTester tester) async {
-    final FakeFirebaseAuth auth = FakeFirebaseAuth()
-      ..signInError = FakeFirebaseAuthException(
-        code: 'invalid-credential',
-        message: 'Email or password is incorrect',
-      );
-    await pumpAuth(tester, auth);
+    final MockFirebaseAuth firebaseAuth = MockFirebaseAuth();
+    whenCalling(
+      Invocation.method(
+        #signInWithEmailAndPassword,
+        null,
+        {
+          #email: 'sam@example.com',
+          #password: 'secure1',
+        },
+      ),
+    ).on(firebaseAuth).thenThrow(
+          TestFirebaseAuthException(
+            code: 'invalid-credential',
+            message: 'Email or password is incorrect',
+          ),
+        );
+    final AuthRepository authRepository =
+        AuthRepository(firebaseAuth: firebaseAuth);
+    await pumpAuth(tester, authRepository);
     await enterCredentials(
       tester,
       email: 'sam@example.com',
@@ -137,4 +156,36 @@ void main() {
     );
     expect(find.byType(AuthView), findsOneWidget);
   });
+
+  testWidgets('drawer header displays email and signs out',
+      (WidgetTester tester) async {
+    final AuthRepository authRepository = AuthRepository(
+      firebaseAuth: MockFirebaseAuth(
+        mockUser: MockUser(email: 'sam@example.com'),
+        signedIn: true,
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Cinema')),
+          drawer: NavDrawer(authRepository: authRepository),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    expect(find.text('sam@example.com'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Not signed in'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Sign in'), findsOneWidget);
+  });
+}
+
+class TestFirebaseAuthException extends FirebaseAuthException {
+  TestFirebaseAuthException({required super.code, super.message});
 }

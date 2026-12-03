@@ -1,18 +1,18 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/booking.dart';
 import 'package:southsea_cinema/models/booking_item.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
 class BasketView extends StatefulWidget {
   final CinemaDatabase? database;
-  final FirebaseAuth? auth;
+  final AuthRepository? authRepository;
 
-  const BasketView({super.key, this.database, this.auth});
+  const BasketView({super.key, this.database, this.authRepository});
 
   @override
   State<BasketView> createState() => _BasketViewState();
@@ -273,7 +273,7 @@ class _BasketViewState extends State<BasketView> {
       appBar: AppBar(
         title: const Text('My Basket'),
       ),
-      drawer: NavDrawer(auth: widget.auth),
+      drawer: NavDrawer(authRepository: widget.authRepository),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

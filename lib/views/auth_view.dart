@@ -1,11 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
 
 class AuthView extends StatefulWidget {
-  final FirebaseAuth? auth;
+  final AuthRepository? authRepository;
 
-  const AuthView({super.key, this.auth});
+  const AuthView({super.key, this.authRepository});
 
   @override
   State<AuthView> createState() => _AuthViewState();
@@ -23,7 +24,8 @@ class _AuthViewState extends State<AuthView> {
   bool _isLogin = true;
   bool _isSubmitting = false;
 
-  FirebaseAuth get _auth => widget.auth ?? FirebaseAuth.instance;
+  AuthRepository get _authRepository =>
+      widget.authRepository ?? AuthRepository();
 
   @override
   void dispose() {
@@ -66,15 +68,9 @@ class _AuthViewState extends State<AuthView> {
       final String password = _passwordController.text;
 
       if (_isLogin) {
-        await _auth.signInWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
+        await _authRepository.signIn(email, password);
       } else {
-        await _auth.createUserWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
+        await _authRepository.signUp(email, password);
       }
 
       if (!mounted) return;

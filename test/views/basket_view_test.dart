@@ -3,11 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/booking.dart';
 import 'package:southsea_cinema/models/booking_item.dart';
 import 'package:southsea_cinema/models/movie.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
 import '../helpers/fake_cinema_database.dart';
-import '../helpers/fake_firebase_auth.dart';
 
 void main() {
   late Movie movie;
@@ -33,7 +34,10 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: BasketView(database: database, auth: FakeFirebaseAuth()),
+        home: BasketView(
+          database: database,
+          authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -212,7 +216,7 @@ void main() {
         MaterialApp(
           home: BasketView(
             database: BrokenCinemaDatabase(),
-            auth: FakeFirebaseAuth(),
+            authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
           ),
         ),
       );

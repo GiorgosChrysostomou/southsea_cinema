@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/views/auth_view.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
-
-import '../helpers/fake_firebase_auth.dart';
 
 void main() {
   testWidgets('close button dismisses the navigation drawer',
       (WidgetTester tester) async {
-    final FakeFirebaseAuth auth = FakeFirebaseAuth();
+    final AuthRepository authRepository =
+        AuthRepository(firebaseAuth: MockFirebaseAuth());
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           appBar: AppBar(title: const Text('Cinema')),
-          drawer: NavDrawer(auth: auth),
+          drawer: NavDrawer(authRepository: authRepository),
           body: const Text('Home content'),
         ),
       ),
@@ -33,15 +34,16 @@ void main() {
 
   testWidgets('signed-out account button opens authentication',
       (WidgetTester tester) async {
-    final FakeFirebaseAuth auth = FakeFirebaseAuth();
+    final AuthRepository authRepository =
+        AuthRepository(firebaseAuth: MockFirebaseAuth());
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           appBar: AppBar(title: const Text('Cinema')),
-          drawer: NavDrawer(auth: auth),
+          drawer: NavDrawer(authRepository: authRepository),
         ),
         routes: {
-          '/auth': (context) => AuthView(auth: auth),
+          '/auth': (context) => AuthView(authRepository: authRepository),
         },
       ),
     );
@@ -57,14 +59,17 @@ void main() {
 
   testWidgets('signed-in account displays email and signs out',
       (WidgetTester tester) async {
-    final FakeFirebaseAuth auth = FakeFirebaseAuth(
-      initialUser: FakeAuthUser('sam@example.com'),
+    final AuthRepository authRepository = AuthRepository(
+      firebaseAuth: MockFirebaseAuth(
+        mockUser: MockUser(email: 'sam@example.com'),
+        signedIn: true,
+      ),
     );
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           appBar: AppBar(title: const Text('Cinema')),
-          drawer: NavDrawer(auth: auth),
+          drawer: NavDrawer(authRepository: authRepository),
         ),
       ),
     );

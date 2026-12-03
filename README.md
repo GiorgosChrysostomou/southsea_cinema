@@ -79,6 +79,7 @@ southsea_cinema/
 │   │   ├── booking_item.dart     # Per-film booking item data model
 │   │   └── movie.dart            # Movie data model
 │   ├── repositories/
+│   │   ├── auth_repository.dart   # Firebase email/password authentication
 │   │   ├── basket_repository.dart # In-memory ticket basket
 │   │   └── movie_repository.dart  # Movie data loading
 │   ├── views/
@@ -116,7 +117,9 @@ southsea_cinema/
 
 ### Development dependencies
 
+- `firebase_auth_mocks`: mock Firebase Authentication in tests.
 - `flutter_test`: Flutter unit and widget testing.
 - `flutter_lints`: Dart and Flutter lint rules.
+- `mock_exceptions`: configure expected Firebase errors in tests.
 - `shared_preferences_platform_interface`: in-memory preferences in tests.
 - `sqflite_common_ffi`: FFI-backed SQLite database for tests.

@@ -1,13 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
+import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
 
 class NavDrawer extends StatelessWidget {
-  final FirebaseAuth auth;
+  final AuthRepository authRepository;
 
-  NavDrawer({super.key, FirebaseAuth? auth})
-      : auth = auth ?? FirebaseAuth.instance;
+  NavDrawer({super.key, AuthRepository? authRepository})
+      : authRepository = authRepository ?? AuthRepository();
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +45,7 @@ class NavDrawer extends StatelessWidget {
                 ],
               ),
             ),
-            _AccountHeader(auth: auth),
+            _AccountHeader(authRepository: authRepository),
             const DrawerTile(title: 'Home', route: '/'),
             const DrawerTile(title: 'My Basket', route: '/basket'),
             const DrawerTile(title: 'My Settings', route: '/settings'),
@@ -56,13 +57,13 @@ class NavDrawer extends StatelessWidget {
 }
 
 class _AccountHeader extends StatelessWidget {
-  final FirebaseAuth auth;
+  final AuthRepository authRepository;
 
-  const _AccountHeader({required this.auth});
+  const _AccountHeader({required this.authRepository});
 
   Future<void> _signOut(BuildContext context) async {
     try {
-      await auth.signOut();
+      await authRepository.signOut();
     } on FirebaseAuthException catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -76,7 +77,7 @@ class _AccountHeader extends StatelessWidget {
     final ColorScheme colors = Theme.of(context).colorScheme;
 
     return StreamBuilder<User?>(
-      stream: auth.authStateChanges(),
+      stream: authRepository.authStateChanges,
       builder: (context, snapshot) {
         final User? user = snapshot.data;
 
