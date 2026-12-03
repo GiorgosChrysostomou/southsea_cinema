@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+import 'package:southsea_cinema/models/booking.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
+import 'package:southsea_cinema/repositories/bookings_repository.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/home_view.dart';
-import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
-import '../helpers/fake_cinema_database.dart';
 import '../helpers/movie_fixtures.dart';
 
 void main() {
@@ -46,9 +47,13 @@ void main() {
 
     testWidgets('add tickets, remove one film and check out',
         (WidgetTester tester) async {
-      final FakeCinemaDatabase database = FakeCinemaDatabase();
-      final AuthRepository authRepository =
-          AuthRepository(firebaseAuth: MockFirebaseAuth());
+      const String userId = 'booking-flow-user';
+      final AuthRepository authRepository = AuthRepository(
+        firebaseAuth: MockFirebaseAuth(
+          mockUser: MockUser(uid: userId, email: 'booking@example.com'),
+          signedIn: true,
+        ),
+      );
 
       final FakeFirebaseFirestore firestore = await seededMovieFirestore();
       final MovieRepository movieRepository =
@@ -56,6 +61,8 @@ void main() {
       final List<Movie> movies = (await tester.runAsync(
         movieRepository.loadMoviesFromFirestore,
       ))!;
+      final BookingsRepository bookingsRepository =
+          BookingsRepository(firestore: FakeFirebaseFirestore());
 
       await tester.pumpWidget(
         MaterialApp(
@@ -65,7 +72,7 @@ void main() {
           ),
           routes: {
             '/basket': (context) => BasketView(
-                  database: database,
+                  bookingsRepository: bookingsRepository,
                   authRepository: authRepository,
                 ),
           },
@@ -137,18 +144,20 @@ void main() {
       await tester.tap(find.text('CHECKOUT'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Booking SC-0001 confirmed'), findsOneWidget);
+      expect(find.text('Booking 1001 confirmed'), findsOneWidget);
       expect(find.text('Your basket is empty'), findsOneWidget);
       expect(basketRepository.items, isEmpty);
       expect(basketRepository.total, 0.0);
 
-      expect(database.saved.length, 1);
-      expect(database.saved.first.summary, '1 x ${movies[1].title}');
-      expect(database.saved.first.total, 7.5);
-      expect(database.saved.first.items, hasLength(1));
-      expect(database.saved.first.items.single.movieTitle, movies[1].title);
-      expect(database.saved.first.items.single.quantity, 1);
-      expect(database.saved.first.items.single.unitPrice, 7.5);
+      final List<Booking> bookings =
+          await bookingsRepository.getBookings(userId);
+      expect(bookings, hasLength(1));
+      expect(bookings.single.bookingNumber, 1001);
+      expect(bookings.single.total, 7.5);
+      expect(bookings.single.items, hasLength(1));
+      expect(bookings.single.items.single.movieTitle, movies[1].title);
+      expect(bookings.single.items.single.quantity, 1);
+      expect(bookings.single.items.single.unitPrice, 7.5);
     });
   });
 }

@@ -1,17 +1,16 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:southsea_cinema/models/booking_item.dart';
 
 class Booking {
-  final int? id;
-  final String bookingNumber;
-  final String summary;
+  final String? id;
+  final int? bookingNumber;
   final double total;
   final DateTime date;
   final List<BookingItem> items;
 
   Booking({
     this.id,
-    required this.bookingNumber,
-    required this.summary,
+    this.bookingNumber,
     required this.total,
     required this.date,
     this.items = const [],
@@ -19,26 +18,50 @@ class Booking {
 
   factory Booking.fromMap(
     Map<String, dynamic> map, {
-    List<BookingItem> items = const [],
+    required String id,
   }) {
+    final Object? rawDate = map['date'];
+    final DateTime date = switch (rawDate) {
+      Timestamp value => value.toDate(),
+      DateTime value => value,
+      String value => DateTime.parse(value),
+      _ => throw FormatException('Invalid booking date: $rawDate'),
+    };
+    final List<dynamic> rawItems =
+        map['items'] as List<dynamic>? ?? const <dynamic>[];
+
     return Booking(
-      id: map['id'] as int?,
-      bookingNumber: map['bookingNumber'] as String,
-      summary: map['summary'] as String,
+      id: id,
+      bookingNumber: (map['bookingNumber'] as num).toInt(),
       total: (map['total'] as num).toDouble(),
-      date: DateTime.parse(map['date'] as String),
-      items: items,
+      date: date,
+      items: rawItems
+          .map(
+            (Object? item) => BookingItem.fromMap(
+              Map<String, dynamic>.from(item! as Map),
+            ),
+          )
+          .toList(),
     );
   }
 
   Map<String, dynamic> toMap() {
     return {
-      'id': id,
       'bookingNumber': bookingNumber,
-      'summary': summary,
+      'date': Timestamp.fromDate(date),
       'total': total,
-      'date': date.toIso8601String(),
+      'items': items.map((BookingItem item) => item.toMap()).toList(),
     };
+  }
+
+  Booking copyWith({String? id, int? bookingNumber}) {
+    return Booking(
+      id: id ?? this.id,
+      bookingNumber: bookingNumber ?? this.bookingNumber,
+      total: total,
+      date: date,
+      items: items,
+    );
   }
 
   String get formattedTotal => '£${total.toStringAsFixed(2)}';

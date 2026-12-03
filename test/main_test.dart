@@ -2,13 +2,12 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:southsea_cinema/constants.dart';
-import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/main.dart' as app;
-import 'package:southsea_cinema/models/booking.dart';
 import 'package:southsea_cinema/models/customer_settings.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/basket_repository.dart';
+import 'package:southsea_cinema/repositories/bookings_repository.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/repositories/settings_repository.dart';
 import 'package:southsea_cinema/views/auth_view.dart';
@@ -19,11 +18,14 @@ const String testUid = 'signed-in-customer';
 
 Future<app.SouthseaCinemaApp> buildApp(
   AuthRepository authRepository, {
+  BookingsRepository? bookingsRepository,
   SettingsRepository? settingsRepository,
 }) async {
   final FakeFirebaseFirestore moviesFirestore = await seededMovieFirestore();
   return app.SouthseaCinemaApp(
     authRepository: authRepository,
+    bookingsRepository: bookingsRepository ??
+        BookingsRepository(firestore: FakeFirebaseFirestore()),
     movieRepository: MovieRepository(firestore: moviesFirestore),
     settingsRepository: settingsRepository ??
         SettingsRepository(firestore: FakeFirebaseFirestore()),
@@ -57,9 +59,8 @@ ThemeMode currentThemeMode(WidgetTester tester) {
 }
 
 void main() {
-  setUpAll(() {
-    sqfliteFfiInit();
-    databaseFactory = databaseFactoryFfi;
+  setUp(() {
+    basketRepository.clearBasket();
   });
 
   testWidgets('app opens its authentication route',
@@ -158,6 +159,7 @@ void main() {
   testWidgets('logging out clears settings and resets the theme',
       (WidgetTester tester) async {
     final AuthRepository authRepository = signedInAuthRepository();
+    basketRepository.addTicket(sampleMovies().first, quantity: 2);
     final SettingsRepository settingsRepository =
         await seededSettingsRepository(
       const CustomerSettings(
@@ -188,54 +190,10 @@ void main() {
     expect(currentThemeMode(tester), ThemeMode.dark);
     expect(find.text('LOG IN'), findsOneWidget);
     expect(find.text('Full Name: Sam Example'), findsNothing);
+    expect(basketRepository.items, isEmpty);
 
     await tester.tap(find.text('LOG IN'));
     await tester.pumpAndSettle();
     expect(find.byType(AuthView), findsOneWidget);
-  });
-
-  testWidgets('basket route loads saved bookings', (WidgetTester tester) async {
-    final AuthRepository authRepository =
-        AuthRepository(firebaseAuth: MockFirebaseAuth());
-    final String? bookingNumber = await tester.runAsync(() async {
-      final String number = await cinemaDatabase.getNextBookingNumber();
-      await cinemaDatabase.saveBooking(
-        Booking(
-          bookingNumber: number,
-          summary: '1 x Settings Test Film',
-          total: 3.25,
-          date: DateTime(2026, 12, 3, 22),
-        ),
-      );
-      return number;
-    });
-    expect(bookingNumber, isNotNull);
-
-    try {
-      await tester.pumpWidget(await buildApp(authRepository));
-      await tester.pumpAndSettle();
-
-      Navigator.of(tester.element(find.text(appTitle))).pushNamed('/basket');
-      await tester.pump();
-      await tester.runAsync(cinemaDatabase.getAllBookings);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(find.text('My Basket'), findsOneWidget);
-      expect(find.text('Past Bookings'), findsOneWidget);
-      expect(find.text('Booking $bookingNumber'), findsOneWidget);
-      expect(find.textContaining('1 x Settings Test Film'), findsOneWidget);
-      expect(find.text('Could not load bookings'), findsNothing);
-    } finally {
-      await tester.runAsync(() async {
-        final database = await cinemaDatabase.database;
-        await database.delete(
-          CinemaDatabase.bookingTable,
-          where: 'bookingNumber = ?',
-          whereArgs: [bookingNumber],
-        );
-        await cinemaDatabase.close();
-      });
-    }
   });
 }

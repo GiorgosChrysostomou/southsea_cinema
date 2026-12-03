@@ -2,29 +2,29 @@
 
 This repository contains coursework for the **Programming Applications and Programming Languages (M30235)** and **User Experience Design and Implementation (M32605)** modules at the University of Portsmouth.
 
-The app is a Flutter implementation of the [Southsea Cinema website](https://southseacinema.savoysystems.co.uk/SouthseaCinema.dll/). It lets customers browse screenings, choose tickets, manage a basket, save bookings locally, and sync their profile and appearance settings to Firestore.
+The app is a Flutter implementation of the [Southsea Cinema website](https://southseacinema.savoysystems.co.uk/SouthseaCinema.dll/). It lets customers browse screenings, choose tickets, manage an in-memory basket, save bookings to Firestore, and sync their profile and appearance settings.
 
 ## Features
 
 - Browse films and screening details loaded from the Cloud Firestore `movies` collection, with poster images from `assets/images/`.
 - Open a film listing, choose up to five tickets, and add them to the basket.
 - Review ticket quantities and totals, remove tickets, or clear the basket.
-- Check out to save a numbered booking (for example, `SC-0004`) and its film, quantity, and unit-price rows in a local SQLite database.
-- View past bookings. A new database is initialized with three sample bookings.
+- Sign in to check out. Each user's bookings are stored under their Firestore profile with per-user numbers starting at `1001`, item quantities, unit prices, and line totals.
+- View only the signed-in user's past bookings, newest first. Signing out clears the in-memory basket and hides past bookings.
 - Save a customer profile and email-news preference in the signed-in user's Firestore document.
 - Switch between light and dark themes. The selected theme is saved with the signed-in user's Firestore settings; signed-out users and new profiles default to dark mode.
 - Create an account or log in with Firebase email/password or Google authentication, and view or sign out of the account from the navigation drawer.
 
 ## Platform
 
-The app uses `sqflite`, which supports Android, iOS, and macOS. Windows and Linux require additional SQLite FFI setup, and web requires a separate web database adapter; neither is configured for running this app. The database tests use `sqflite_common_ffi`.
+Firebase is currently configured for Android and web in `lib/firebase_options.dart`. Other platforms need Firebase options to be configured before running the app.
 
 ## Getting started
 
 ### Prerequisites
 
 - [Flutter](https://docs.flutter.dev/get-started/install) with the toolchain for your target platform.
-- An Android or iOS emulator/device, or a Mac for macOS desktop.
+- An Android emulator/device or Chrome.
 - Git.
 
 ### Clone
@@ -42,7 +42,7 @@ flutter pub get
 
 ### Run
 
-Start a supported device, emulator, or macOS target, then run:
+Start an Android emulator/device or Chrome, then run:
 
 ```bash
 flutter run
@@ -81,8 +81,6 @@ southsea_cinema/
 ├── lib/
 │   ├── constants.dart            # App title and theme colours
 │   ├── main.dart                 # Firebase initialization, app themes, and routes
-│   ├── database/
-│   │   └── cinema_db.dart        # SQLite bookings, items, and migrations
 │   ├── models/
 │   │   ├── booking.dart          # Booking data model
 │   │   ├── booking_item.dart     # Per-film booking item data model
@@ -91,6 +89,7 @@ southsea_cinema/
 │   ├── repositories/
 │   │   ├── auth_repository.dart   # Firebase email/password and Google authentication
 │   │   ├── basket_repository.dart # In-memory ticket basket
+│   │   ├── bookings_repository.dart # Firestore bookings and per-user numbering
 │   │   ├── movie_repository.dart  # Cloud Firestore movie loading
 │   │   └── settings_repository.dart # Cloud Firestore user settings
 │   ├── views/
@@ -104,7 +103,6 @@ southsea_cinema/
 │       ├── nav_drawer.dart       # Navigation and Firebase account actions
 │       └── primary_button.dart   # Reusable primary button
 ├── test/
-│   ├── database/                # SQLite database tests
 │   ├── helpers/                 # Test fakes
 │   ├── integration/             # Booking-flow tests
 │   ├── models/                  # Model tests
@@ -124,9 +122,7 @@ southsea_cinema/
 - `cupertino_icons`: Cupertino-style icons.
 - `firebase_core`: initializes Firebase for the app.
 - `firebase_auth`: email/password authentication and account-state updates.
-- `cloud_firestore`: loads the movie catalogue from Cloud Firestore.
-- `sqflite`: local SQLite database for bookings.
-- `path`: database file path construction.
+- `cloud_firestore`: movie catalogue, customer settings, and bookings.
 
 ### Development dependencies
 
@@ -135,4 +131,3 @@ southsea_cinema/
 - `flutter_test`: Flutter unit and widget testing.
 - `flutter_lints`: Dart and Flutter lint rules.
 - `mock_exceptions`: configure expected Firebase errors in tests.
-- `sqflite_common_ffi`: FFI-backed SQLite database for tests.

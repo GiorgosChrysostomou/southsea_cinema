@@ -10,6 +10,8 @@ import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/auth_view.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/basket_repository.dart';
+import 'package:southsea_cinema/repositories/bookings_repository.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/repositories/settings_repository.dart';
 
@@ -23,12 +25,14 @@ Future<void> main() async {
 
 class SouthseaCinemaApp extends StatefulWidget {
   final AuthRepository? authRepository;
+  final BookingsRepository? bookingsRepository;
   final MovieRepository? movieRepository;
   final SettingsRepository? settingsRepository;
 
   const SouthseaCinemaApp({
     super.key,
     this.authRepository,
+    this.bookingsRepository,
     this.movieRepository,
     this.settingsRepository,
   });
@@ -39,10 +43,12 @@ class SouthseaCinemaApp extends StatefulWidget {
 
 class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
   late final AuthRepository _authRepository;
+  late final BookingsRepository _bookingsRepository;
   late final SettingsRepository _settingsRepository;
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
   StreamSubscription<User?>? _authSubscription;
+  User? _currentUser;
   bool _isDarkMode = true;
   int _settingsLoadGeneration = 0;
 
@@ -50,11 +56,16 @@ class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
   void initState() {
     super.initState();
     _authRepository = widget.authRepository ?? AuthRepository();
+    _bookingsRepository = widget.bookingsRepository ?? BookingsRepository();
     _settingsRepository = widget.settingsRepository ?? SettingsRepository();
+    _currentUser = _authRepository.currentUser;
     _authSubscription = _authRepository.authStateChanges.listen(
       _handleAuthStateChanged,
       onError: _handleAuthStateError,
     );
+    if (_currentUser != null) {
+      _handleAuthStateChanged(_currentUser);
+    }
   }
 
   @override
@@ -65,6 +76,12 @@ class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
 
   void _handleAuthStateChanged(User? user) {
     final int generation = ++_settingsLoadGeneration;
+    final bool loggingOut = _currentUser != null && user == null;
+    _currentUser = user;
+
+    if (loggingOut) {
+      basketRepository.clearBasket();
+    }
 
     if (user == null) {
       _applyDarkMode(true);
@@ -159,7 +176,10 @@ class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
               repository: widget.movieRepository,
               authRepository: _authRepository,
             ),
-        '/basket': (context) => BasketView(authRepository: _authRepository),
+        '/basket': (context) => BasketView(
+              bookingsRepository: _bookingsRepository,
+              authRepository: _authRepository,
+            ),
         '/auth': (context) => AuthView(authRepository: _authRepository),
         '/settings': (context) => SettingsView(
               onDarkModeChanged: _applyDarkMode,

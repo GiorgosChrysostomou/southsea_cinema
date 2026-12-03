@@ -2,38 +2,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/booking_item.dart';
 
 void main() {
-  test('maps item fields and calculates its line total', () {
-    final BookingItem item = BookingItem(
-      id: 8,
-      bookingId: 12,
+  test('serializes item details including the line total', () {
+    const BookingItem item = BookingItem(
       movieTitle: 'Dracula (1931)',
       quantity: 2,
       unitPrice: 7.5,
     );
 
-    expect(item.toMap(), {
-      'id': 8,
-      'booking_id': 12,
-      'movie_title': 'Dracula (1931)',
-      'quantity': 2,
-      'unit_price': 7.5,
-    });
     expect(item.lineTotal, 15.0);
+    expect(item.toMap(), {
+      'movieTitle': 'Dracula (1931)',
+      'quantity': 2,
+      'unitPrice': 7.5,
+      'lineTotal': 15.0,
+    });
   });
 
-  test('reads item fields from a database row', () {
+  test('loads item fields from Firestore data', () {
     final BookingItem item = BookingItem.fromMap({
-      'id': 8,
-      'booking_id': 12,
-      'movie_title': 'Dracula (1931)',
-      'quantity': 2,
-      'unit_price': 7,
+      'movieTitle': 'Halloween (1978)',
+      'quantity': 3,
+      'unitPrice': 7,
+      'lineTotal': 21,
     });
 
-    expect(item.id, 8);
-    expect(item.bookingId, 12);
-    expect(item.movieTitle, 'Dracula (1931)');
-    expect(item.quantity, 2);
+    expect(item.movieTitle, 'Halloween (1978)');
+    expect(item.quantity, 3);
     expect(item.unitPrice, 7.0);
+    expect(item.lineTotal, 21.0);
   });
 }

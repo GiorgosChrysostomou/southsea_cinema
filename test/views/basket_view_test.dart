@@ -1,3 +1,5 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/booking.dart';
@@ -5,319 +7,226 @@ import 'package:southsea_cinema/models/booking_item.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
+import 'package:southsea_cinema/repositories/bookings_repository.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
-import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
-import '../helpers/fake_cinema_database.dart';
+const String userId = 'basket-customer';
 
-void main() {
-  late Movie movie;
+class BasketHarness {
+  final FakeFirebaseFirestore firestore;
+  final MockFirebaseAuth firebaseAuth;
+  final BookingsRepository bookingsRepository;
+  final AuthRepository authRepository;
 
-  setUp(() {
-    basketRepository.clearBasket();
-
-    movie = Movie(
-      id: '1',
-      title: 'The Batman',
-      synopsis: 'A superhero film',
-      ageRating: '12A',
-      runtime: '2h 56m',
-      screeningTime: '18:00',
-      ticketPrice: 10.00,
-      posterPath: 'assets/batman.jpg',
-    );
-  });
-
-  Future<void> pumpBasket(
-    WidgetTester tester,
-    FakeCinemaDatabase database,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: BasketView(
-          database: database,
-          authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> tapCheckout(WidgetTester tester) async {
-    await tester.ensureVisible(find.text('CHECKOUT'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('CHECKOUT'));
-    await tester.pumpAndSettle();
-  }
-
-  group('Basket', () {
-    testWidgets('Basket displays movie and total', (WidgetTester tester) async {
-      basketRepository.addTicket(movie, quantity: 2);
-
-      await pumpBasket(tester, FakeCinemaDatabase());
-
-      expect(find.text('The Batman'), findsOneWidget);
-      expect(find.textContaining('2 ticket(s)'), findsOneWidget);
-      expect(find.text('Total: £20.00'), findsOneWidget);
-    });
-
-    testWidgets('Basket displays empty message', (WidgetTester tester) async {
-      await pumpBasket(tester, FakeCinemaDatabase());
-
-      expect(find.text('Your basket is empty'), findsOneWidget);
-    });
-
-    testWidgets('Delete button removes tickets', (WidgetTester tester) async {
-      basketRepository.addTicket(movie, quantity: 2);
-
-      await pumpBasket(tester, FakeCinemaDatabase());
-
-      await tester.tap(find.byIcon(Icons.delete));
-      await tester.pump();
-
-      expect(find.text('Your basket is empty'), findsOneWidget);
-    });
-
-    testWidgets('Clear basket button removes all tickets',
-        (WidgetTester tester) async {
-      basketRepository.addTicket(movie, quantity: 2);
-
-      await pumpBasket(tester, FakeCinemaDatabase());
-
-      await tester.tap(find.text('CLEAR BASKET'));
-      await tester.pump();
-
-      expect(find.text('Your basket is empty'), findsOneWidget);
-    });
-
-    testWidgets('deleting the middle film leaves the other two',
-        (WidgetTester tester) async {
-      final Movie dune = Movie(
-        id: '2',
-        title: 'Dune',
-        synopsis: 'A desert planet film',
-        ageRating: '12A',
-        runtime: '2h 35m',
-        screeningTime: '20:00',
-        ticketPrice: 8.00,
-        posterPath: 'assets/dune.jpg',
-      );
-      final Movie alien = Movie(
-        id: '3',
-        title: 'Alien',
-        synopsis: 'A space horror film',
-        ageRating: '18',
-        runtime: '1h 57m',
-        screeningTime: '21:30',
-        ticketPrice: 9.00,
-        posterPath: 'assets/alien.jpg',
-      );
-
-      basketRepository.addTicket(movie, quantity: 1);
-      basketRepository.addTicket(dune, quantity: 1);
-      basketRepository.addTicket(alien, quantity: 1);
-
-      await pumpBasket(tester, FakeCinemaDatabase());
-
-      expect(find.text('The Batman'), findsOneWidget);
-      expect(find.text('Dune'), findsOneWidget);
-      expect(find.text('Alien'), findsOneWidget);
-      expect(find.byIcon(Icons.delete), findsNWidgets(3));
-
-      final Finder deleteDune = find.byKey(const Key('delete-2'));
-      expect(deleteDune, findsOneWidget);
-
-      await tester.ensureVisible(deleteDune);
-      await tester.pumpAndSettle();
-      await tester.tap(deleteDune);
-      await tester.pumpAndSettle();
-
-      expect(find.text('The Batman'), findsOneWidget);
-      expect(find.text('Dune'), findsNothing);
-      expect(find.text('Alien'), findsOneWidget);
-
-      expect(find.byKey(const Key('delete-1')), findsOneWidget);
-      expect(find.byKey(const Key('delete-2')), findsNothing);
-      expect(find.byKey(const Key('delete-3')), findsOneWidget);
-      expect(find.byIcon(Icons.delete), findsNWidgets(2));
-
-      expect(basketRepository.items.length, 2);
-      expect(find.text('Total: £19.00'), findsOneWidget);
-    });
-  });
-
-  group('Past bookings', () {
-    testWidgets('shows a message when there are no bookings',
-        (WidgetTester tester) async {
-      await pumpBasket(tester, FakeCinemaDatabase());
-
-      expect(find.text('Past Bookings'), findsOneWidget);
-      expect(find.text('You have no past bookings yet'), findsOneWidget);
-    });
-
-    testWidgets('lists saved bookings with the highest number first',
-        (WidgetTester tester) async {
-      await pumpBasket(tester, FakeCinemaDatabase(withSamples: true));
-
-      expect(find.text('You have no past bookings yet'), findsNothing);
-      expect(find.text('Booking SC-0003'), findsOneWidget);
-      expect(find.text('Booking SC-0002'), findsOneWidget);
-      expect(find.text('Booking SC-0001'), findsOneWidget);
-      expect(find.textContaining('2 x Dracula (1931)'), findsOneWidget);
-
-      final double top3 = tester.getTopLeft(find.text('Booking SC-0003')).dy;
-      final double top2 = tester.getTopLeft(find.text('Booking SC-0002')).dy;
-      final double top1 = tester.getTopLeft(find.text('Booking SC-0001')).dy;
-
-      expect(top3, lessThan(top2));
-      expect(top2, lessThan(top1));
-    });
-
-    testWidgets('shows item details when a booking has item rows',
-        (WidgetTester tester) async {
-      final FakeCinemaDatabase database = FakeCinemaDatabase();
-      await database.saveBooking(
-        Booking(
-          bookingNumber: 'SC-0001',
-          summary: '2 x The Batman, 1 x Dune',
-          total: 27.5,
-          date: DateTime(2026, 11, 1, 19, 30),
-          items: [
-            BookingItem(
-              movieTitle: 'The Batman',
-              quantity: 2,
-              unitPrice: 10,
-            ),
-            BookingItem(
-              movieTitle: 'Dune',
-              quantity: 1,
-              unitPrice: 7.5,
-            ),
-          ],
-        ),
-      );
-
-      await pumpBasket(tester, database);
-
-      expect(
-        find.textContaining('The Batman: 2 x £10.00 each = £20.00'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining('Dune: 1 x £7.50 each = £7.50'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Total: £27.50'), findsOneWidget);
-    });
-
-    testWidgets('shows an error message when bookings cannot be loaded',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: BasketView(
-            database: BrokenCinemaDatabase(),
-            authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Could not load bookings'), findsOneWidget);
-    });
-  });
-
-  group('Checkout', () {
-    testWidgets('saves a numbered booking and shows its number',
-        (WidgetTester tester) async {
-      final FakeCinemaDatabase database = FakeCinemaDatabase();
-      basketRepository.addTicket(movie, quantity: 2);
-
-      await pumpBasket(tester, database);
-      await tapCheckout(tester);
-
-      expect(find.text('Booking SC-0001 confirmed'), findsOneWidget);
-
-      expect(database.saved.length, 1);
-      expect(database.saved.first.bookingNumber, 'SC-0001');
-      expect(database.saved.first.summary, '2 x The Batman');
-      expect(database.saved.first.total, 20.0);
-      expect(database.saved.first.items, hasLength(1));
-      expect(database.saved.first.items.single.movieTitle, 'The Batman');
-      expect(database.saved.first.items.single.quantity, 2);
-      expect(database.saved.first.items.single.unitPrice, 10.0);
-    });
-
-    testWidgets('continues numbering after the existing bookings',
-        (WidgetTester tester) async {
-      final FakeCinemaDatabase database = FakeCinemaDatabase(withSamples: true);
-      basketRepository.addTicket(movie, quantity: 1);
-
-      await pumpBasket(tester, database);
-      await tapCheckout(tester);
-
-      expect(find.text('Booking SC-0004 confirmed'), findsOneWidget);
-      expect(database.saved.length, 4);
-    });
-
-    testWidgets('clears the basket after saving', (WidgetTester tester) async {
-      basketRepository.addTicket(movie, quantity: 2);
-
-      await pumpBasket(tester, FakeCinemaDatabase());
-      await tapCheckout(tester);
-
-      expect(basketRepository.items, isEmpty);
-      expect(find.text('Your basket is empty'), findsOneWidget);
-    });
-
-    testWidgets('the new booking appears in the past bookings list',
-        (WidgetTester tester) async {
-      basketRepository.addTicket(movie, quantity: 2);
-
-      await pumpBasket(tester, FakeCinemaDatabase());
-
-      expect(find.text('You have no past bookings yet'), findsOneWidget);
-
-      await tapCheckout(tester);
-
-      expect(find.text('You have no past bookings yet'), findsNothing);
-      expect(find.text('Booking SC-0001'), findsOneWidget);
-    });
-
-    testWidgets('keeps the basket if the booking cannot be saved',
-        (WidgetTester tester) async {
-      final FakeCinemaDatabase database = FakeCinemaDatabase(failSaving: true);
-      basketRepository.addTicket(movie, quantity: 2);
-
-      await pumpBasket(tester, database);
-      await tapCheckout(tester);
-
-      expect(find.text('Could not save booking'), findsOneWidget);
-      expect(basketRepository.items.length, 1);
-      expect(basketRepository.totalTickets, 2);
-      expect(database.saved, isEmpty);
-    });
-
-    testWidgets('a saved booking is still listed when the page is reopened',
-        (WidgetTester tester) async {
-      final FakeCinemaDatabase database = FakeCinemaDatabase();
-      basketRepository.addTicket(movie, quantity: 2);
-
-      await pumpBasket(tester, database);
-      await tapCheckout(tester);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-      await pumpBasket(tester, database);
-
-      expect(find.text('Booking SC-0001'), findsOneWidget);
-      expect(find.text('Your basket is empty'), findsOneWidget);
-    });
+  BasketHarness({
+    required this.firestore,
+    required this.firebaseAuth,
+    required this.bookingsRepository,
+    required this.authRepository,
   });
 }
 
-class BrokenCinemaDatabase extends FakeCinemaDatabase {
-  @override
-  Future<List<Booking>> getAllBookings() async {
-    throw Exception('could not read');
+Movie movie({
+  String id = 'batman',
+  String title = 'The Batman',
+  double ticketPrice = 10,
+}) {
+  return Movie(
+    id: id,
+    title: title,
+    synopsis: 'A superhero film',
+    ageRating: '12A',
+    runtime: '2h 56m',
+    screeningTime: '18:00',
+    ticketPrice: ticketPrice,
+    posterPath: 'assets/images/batman.jpg',
+  );
+}
+
+Booking savedBooking({
+  required int number,
+  required DateTime date,
+  String title = 'The Batman',
+}) {
+  return Booking(
+    bookingNumber: number,
+    total: 20,
+    date: date,
+    items: [
+      BookingItem(movieTitle: title, quantity: 2, unitPrice: 10),
+    ],
+  );
+}
+
+Future<BasketHarness> pumpBasket(
+  WidgetTester tester, {
+  bool signedIn = false,
+  List<Booking> initialBookings = const [],
+}) async {
+  final FakeFirebaseFirestore firestore = FakeFirebaseFirestore();
+  final MockFirebaseAuth firebaseAuth = MockFirebaseAuth(
+    mockUser: MockUser(uid: userId, email: 'basket@example.com'),
+    signedIn: signedIn,
+  );
+  final AuthRepository authRepository =
+      AuthRepository(firebaseAuth: firebaseAuth);
+  final BookingsRepository bookingsRepository =
+      BookingsRepository(firestore: firestore);
+  for (final Booking booking in initialBookings) {
+    await bookingsRepository.saveBooking(userId, booking);
   }
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: BasketView(
+        bookingsRepository: bookingsRepository,
+        authRepository: authRepository,
+      ),
+      routes: {
+        '/auth': (context) => const Scaffold(body: Text('Authentication page')),
+      },
+    ),
+  );
+  await tester.pumpAndSettle();
+
+  return BasketHarness(
+    firestore: firestore,
+    firebaseAuth: firebaseAuth,
+    bookingsRepository: bookingsRepository,
+    authRepository: authRepository,
+  );
+}
+
+Future<void> tapCheckout(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('CHECKOUT'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('CHECKOUT'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    basketRepository.clearBasket();
+  });
+
+  testWidgets('shows basket and login prompt while signed out',
+      (WidgetTester tester) async {
+    basketRepository.addTicket(movie(), quantity: 2);
+
+    await pumpBasket(tester);
+
+    expect(find.text('The Batman'), findsOneWidget);
+    expect(find.text('2 ticket(s) x £10.00\nTotal: £20.00'), findsOneWidget);
+    expect(find.text('Total: £20.00'), findsOneWidget);
+    expect(find.text('Log in to book tickets'), findsOneWidget);
+    expect(find.text('LOG IN'), findsOneWidget);
+    expect(find.text('CHECKOUT'), findsNothing);
+    expect(find.text('Past Bookings'), findsNothing);
+
+    await tester.tap(find.text('LOG IN'));
+    await tester.pumpAndSettle();
+    expect(find.text('Authentication page'), findsOneWidget);
+  });
+
+  testWidgets('signed-in customer sees their past bookings and item totals',
+      (WidgetTester tester) async {
+    basketRepository.addTicket(movie(), quantity: 1);
+    final Booking previousBooking = savedBooking(
+      number: 1001,
+      date: DateTime(2026, 12, 1, 18),
+    );
+    final BasketHarness harness = await pumpBasket(
+      tester,
+      signedIn: true,
+      initialBookings: [previousBooking],
+    );
+    await harness.bookingsRepository.saveBooking(
+      'another-customer',
+      savedBooking(number: 1001, date: DateTime(2026, 12, 2), title: 'Alien'),
+    );
+
+    expect(find.text('CHECKOUT'), findsOneWidget);
+    expect(find.text('Past Bookings'), findsOneWidget);
+    expect(find.text('Booking 1001'), findsOneWidget);
+    expect(
+      find.textContaining('The Batman: 2 x £10.00 each = £20.00'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Total: £20.00'), findsOneWidget);
+    expect(find.text('Alien'), findsNothing);
+  });
+
+  testWidgets('checkout saves the booking, empties the basket and confirms',
+      (WidgetTester tester) async {
+    basketRepository.addTicket(movie(), quantity: 2);
+    basketRepository.addTicket(
+      movie(id: 'dune', title: 'Dune', ticketPrice: 8),
+      quantity: 1,
+    );
+    final BasketHarness harness = await pumpBasket(tester, signedIn: true);
+
+    await tapCheckout(tester);
+
+    expect(find.text('Booking 1001 confirmed'), findsOneWidget);
+    expect(find.text('Your basket is empty'), findsOneWidget);
+    expect(basketRepository.items, isEmpty);
+    final List<Booking> bookings =
+        await harness.bookingsRepository.getBookings(userId);
+    expect(bookings, hasLength(1));
+    expect(bookings.single.bookingNumber, 1001);
+    expect(bookings.single.total, 28.0);
+    expect(bookings.single.items, hasLength(2));
+    expect(bookings.single.items[0].movieTitle, 'The Batman');
+    expect(bookings.single.items[0].quantity, 2);
+    expect(bookings.single.items[0].unitPrice, 10.0);
+    expect(bookings.single.items[0].lineTotal, 20.0);
+    expect(bookings.single.items[1].movieTitle, 'Dune');
+    expect(bookings.single.items[1].lineTotal, 8.0);
+  });
+
+  testWidgets('logout clears basket and hides past bookings',
+      (WidgetTester tester) async {
+    basketRepository.addTicket(movie(), quantity: 1);
+    await pumpBasket(
+      tester,
+      signedIn: true,
+      initialBookings: [
+        savedBooking(number: 1001, date: DateTime(2026, 12, 1)),
+      ],
+    );
+
+    expect(find.text('Past Bookings'), findsOneWidget);
+    expect(find.text('Booking 1001'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    expect(basketRepository.items, isEmpty);
+    expect(find.text('Your basket is empty'), findsOneWidget);
+    expect(find.text('Past Bookings'), findsNothing);
+    expect(find.text('Log in to book tickets'), findsNothing);
+  });
+
+  testWidgets('clear and delete actions still update the in-memory basket',
+      (WidgetTester tester) async {
+    basketRepository.addTicket(movie(), quantity: 2);
+    basketRepository.addTicket(
+      movie(id: 'dune', title: 'Dune', ticketPrice: 8),
+      quantity: 1,
+    );
+    await pumpBasket(tester);
+
+    await tester.tap(find.byKey(const Key('delete-batman')));
+    await tester.pumpAndSettle();
+    expect(basketRepository.total, 8.0);
+    expect(find.text('The Batman'), findsNothing);
+
+    await tester.tap(find.text('CLEAR BASKET'));
+    await tester.pumpAndSettle();
+    expect(basketRepository.items, isEmpty);
+    expect(find.text('Your basket is empty'), findsOneWidget);
+  });
 }
