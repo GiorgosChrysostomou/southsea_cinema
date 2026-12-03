@@ -1,67 +1,25 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
 
+import '../helpers/movie_fixtures.dart';
+
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  group('MovieRepository', () {
+    test('loads movies from the Firestore movies collection', () async {
+      final FakeFirebaseFirestore firestore = await seededMovieFirestore();
+      final MovieRepository repository =
+          MovieRepository(firestore: firestore);
 
-  group('MovieRepository unit tests', () {
-    test('getMovies returns two movies', () {
-      final MovieRepository repository = MovieRepository();
-      final List<Movie> movies = repository.getMovies();
+      final List<Movie> movies = await repository.loadMoviesFromFirestore();
 
-      expect(movies.length, 2);
-    });
-
-    test('getMovies contains valid Dracula and Halloween films', () {
-      final MovieRepository repository = MovieRepository();
-      final List<Movie> movies = repository.getMovies();
-
-      final Movie dracula = movies[0];
-      expect(dracula.id, 'dracula');
-      expect(dracula.title, 'Dracula (1931)');
-      expect(dracula.ageRating, 'PG');
-      expect(dracula.ticketPrice, 7.50);
-      expect(dracula.posterPath, 'assets/images/dracula.jpg');
-
-      final Movie halloween = movies[1];
-      expect(halloween.id, 'halloween');
-      expect(halloween.title, 'Halloween (1978)');
-      expect(halloween.ageRating, '18');
-      expect(halloween.ticketPrice, 7.50);
-      expect(halloween.posterPath, 'assets/images/halloween.jpg');
-    });
-
-    test('getMovieById returns matching movie when id exists', () {
-      final MovieRepository repository = MovieRepository();
-      final Movie? movie = repository.getMovieById('halloween');
-
-      expect(movie, isNotNull);
-      expect(movie?.title, 'Halloween (1978)');
-      expect(movie?.ageRating, '18');
-    });
-
-    test('getMovieById returns null when id does not exist', () {
-      final MovieRepository repository = MovieRepository();
-      final Movie? movie = repository.getMovieById('non-existent');
-
-      expect(movie, isNull);
-    });
-  });
-
-  group('MovieRepository asset loading', () {
-    test('loadMoviesFromAsset reads every film from movies.json', () async {
-      final MovieRepository repository = MovieRepository();
-      final List<Movie> movies = await repository.loadMoviesFromAsset();
-
-      expect(movies.length, 2);
-
+      expect(movies, hasLength(2));
       expect(movies[0].id, 'dracula');
       expect(movies[0].title, 'Dracula (1931)');
       expect(movies[0].ageRating, 'PG');
       expect(movies[0].ticketPrice, 7.50);
       expect(movies[0].posterPath, 'assets/images/dracula.jpg');
-
       expect(movies[1].id, 'halloween');
       expect(movies[1].title, 'Halloween (1978)');
       expect(movies[1].ageRating, '18');
@@ -69,15 +27,43 @@ void main() {
       expect(movies[1].posterPath, 'assets/images/halloween.jpg');
     });
 
-    test('loadMoviesFromAsset matches getMovies', () async {
-      final MovieRepository repository = MovieRepository();
-      final List<Movie> loaded = await repository.loadMoviesFromAsset();
-      final List<Movie> hardCoded = repository.getMovies();
+    test('uses the Firestore document ID as the movie ID', () async {
+      final FakeFirebaseFirestore firestore = FakeFirebaseFirestore();
+      final Movie movie = sampleMovies().first;
+      await firestore.collection('movies').doc('firestore-id').set({
+        ...movie.toJson(),
+        'id': 'stale-id',
+      });
+      final MovieRepository repository =
+          MovieRepository(firestore: firestore);
 
-      expect(loaded.length, hardCoded.length);
-      for (int i = 0; i < loaded.length; i++) {
-        expect(loaded[i].toJson(), hardCoded[i].toJson());
-      }
+      final List<Movie> movies = await repository.loadMoviesFromFirestore();
+
+      expect(movies.single.id, 'firestore-id');
+      expect(movies.single.title, movie.title);
+    });
+
+    test('getMovieById returns the requested movie when found', () async {
+      final FakeFirebaseFirestore firestore = await seededMovieFirestore();
+      final MovieRepository repository =
+          MovieRepository(firestore: firestore);
+
+      final Movie? movie = await repository.getMovieById('halloween');
+
+      expect(movie, isNotNull);
+      expect(movie!.id, 'halloween');
+      expect(movie.title, 'Halloween (1978)');
+      expect(movie.ageRating, '18');
+    });
+
+    test('getMovieById returns null when the document is missing', () async {
+      final FakeFirebaseFirestore firestore = FakeFirebaseFirestore();
+      final MovieRepository repository =
+          MovieRepository(firestore: firestore);
+
+      final Movie? movie = await repository.getMovieById('missing');
+
+      expect(movie, isNull);
     });
   });
 }

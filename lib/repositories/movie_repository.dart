@@ -1,53 +1,30 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:southsea_cinema/models/movie.dart';
 
 class MovieRepository {
-  List<Movie> getMovies() {
-    return [
-      Movie(
-        id: 'dracula',
-        title: 'Dracula (1931)',
-        synopsis:
-            'Count Dracula leaves Transylvania for London, where he preys on the young and the beautiful.',
-        ageRating: 'PG',
-        runtime: '75 min',
-        screeningTime: 'Thursday 22 Oct 2026, 18:00',
-        ticketPrice: 7.50,
-        posterPath: 'assets/images/dracula.jpg',
-      ),
-      Movie(
-        id: 'halloween',
-        title: 'Halloween (1978)',
-        synopsis:
-            'Fifteen years after a Halloween murder, Michael Myers escapes and returns to his hometown to kill again.',
-        ageRating: '18',
-        runtime: '91 min',
-        screeningTime: 'Saturday 31 Oct 2026, 21:00',
-        ticketPrice: 7.50,
-        posterPath: 'assets/images/halloween.jpg',
-      ),
-    ];
+  final FirebaseFirestore _firestore;
+
+  MovieRepository({FirebaseFirestore? firestore})
+      : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  Future<List<Movie>> loadMoviesFromFirestore() async {
+    final QuerySnapshot<Map<String, dynamic>> snapshot =
+        await _firestore.collection('movies').get();
+
+    return snapshot.docs
+        .map((QueryDocumentSnapshot<Map<String, dynamic>> document) {
+      return Movie.fromJson({...document.data(), 'id': document.id});
+    }).toList();
   }
 
-  Movie? getMovieById(String id) {
-    for (final movie in getMovies()) {
-      if (movie.id == id) {
-        return movie;
-      }
+  Future<Movie?> getMovieById(String id) async {
+    final DocumentSnapshot<Map<String, dynamic>> document =
+        await _firestore.collection('movies').doc(id).get();
+
+    if (!document.exists) {
+      return null;
     }
-    return null;
-  }
 
-  Future<List<Movie>> loadMoviesFromAsset([
-    String path = 'assets/data/movies.json',
-  ]) async {
-    final String raw = await rootBundle.loadString(path);
-    final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
-
-    return decoded
-        .map((item) => Movie.fromJson(item as Map<String, dynamic>))
-        .toList();
+    return Movie.fromJson({...document.data()!, 'id': document.id});
   }
 }

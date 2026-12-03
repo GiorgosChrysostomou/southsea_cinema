@@ -6,7 +6,7 @@ The app is a Flutter implementation of the [Southsea Cinema website](https://sou
 
 ## Features
 
-- Browse films and screening details loaded from `assets/data/movies.json`, with poster images from `assets/images/`.
+- Browse films and screening details loaded from the Cloud Firestore `movies` collection, with poster images from `assets/images/`.
 - Open a film listing, choose up to five tickets, and add them to the basket.
 - Review ticket quantities and totals, remove tickets, or clear the basket.
 - Check out to save a numbered booking (for example, `SC-0004`) and its film, quantity, and unit-price rows in a local SQLite database.
@@ -48,6 +48,16 @@ Start a supported device, emulator, or macOS target, then run:
 flutter run
 ```
 
+### Seed the Firestore movie catalogue
+
+The one-time seed utility uploads the two current films to the `movies` collection. From the project root, run it in Chrome:
+
+```bash
+flutter run -t tool/seed_movies.dart -d chrome
+```
+
+Wait for the page to report that the films were uploaded, then press `q` in the terminal to stop the utility. Run the app normally afterward. The Firebase web options are configured in `lib/firebase_options.dart`; Firestore must be enabled and its rules must permit the write. Do not leave public write access enabled.
+
 ## Tests
 
 Run the automated unit, widget, and integration tests with:
@@ -67,7 +77,6 @@ dart analyze
 ```text
 southsea_cinema/
 ├── assets/
-│   ├── data/movies.json          # Bundled film and screening data
 │   └── images/                   # Film poster images
 ├── lib/
 │   ├── constants.dart            # App title and theme colours
@@ -81,7 +90,7 @@ southsea_cinema/
 │   ├── repositories/
 │   │   ├── auth_repository.dart   # Firebase email/password authentication
 │   │   ├── basket_repository.dart # In-memory ticket basket
-│   │   └── movie_repository.dart  # Movie data loading
+│   │   └── movie_repository.dart  # Cloud Firestore movie loading
 │   ├── views/
 │   │   ├── auth_view.dart        # Email/password login and account creation
 │   │   ├── basket_view.dart      # Basket, checkout, and past bookings
@@ -101,6 +110,8 @@ southsea_cinema/
 │   ├── views/                   # Screen/widget tests
 │   ├── widgets/                 # Reusable widget tests
 │   └── main_test.dart           # Theme selection and persistence tests
+├── tool/
+│   └── seed_movies.dart         # One-time Firestore catalogue uploader
 └── pubspec.yaml                 # Dependencies, assets, and project settings
 ```
 
@@ -111,6 +122,7 @@ southsea_cinema/
 - `cupertino_icons`: Cupertino-style icons.
 - `firebase_core`: initializes Firebase for the app.
 - `firebase_auth`: email/password authentication and account-state updates.
+- `cloud_firestore`: loads the movie catalogue from Cloud Firestore.
 - `shared_preferences`: device-local profile and theme preferences, using `SharedPreferencesAsync`.
 - `sqflite`: local SQLite database for bookings.
 - `path`: database file path construction.
@@ -118,6 +130,7 @@ southsea_cinema/
 ### Development dependencies
 
 - `firebase_auth_mocks`: mock Firebase Authentication in tests.
+- `fake_cloud_firestore`: in-memory Firestore for repository and widget tests.
 - `flutter_test`: Flutter unit and widget testing.
 - `flutter_lints`: Dart and Flutter lint rules.
 - `mock_exceptions`: configure expected Firebase errors in tests.

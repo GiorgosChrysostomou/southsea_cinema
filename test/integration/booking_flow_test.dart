@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/repositories/movie_repository.dart';
@@ -9,19 +10,7 @@ import 'package:southsea_cinema/views/home_view.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
 import '../helpers/fake_cinema_database.dart';
-
-class LoadedMovieRepository extends MovieRepository {
-  final List<Movie> movies;
-
-  LoadedMovieRepository(this.movies);
-
-  @override
-  Future<List<Movie>> loadMoviesFromAsset([
-    String path = 'assets/data/movies.json',
-  ]) {
-    return Future.value(movies);
-  }
-}
+import '../helpers/movie_fixtures.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,9 +19,11 @@ void main() {
     basketRepository.clearBasket();
   });
 
-  group('Booking flow with films from the JSON asset', () {
+  group('Booking flow with films from Firestore', () {
     test('add, remove and checkout work on repository level', () async {
-      final List<Movie> movies = await MovieRepository().loadMoviesFromAsset();
+      final FakeFirebaseFirestore firestore = await seededMovieFirestore();
+      final List<Movie> movies =
+          await MovieRepository(firestore: firestore).loadMoviesFromFirestore();
       final Movie dracula = movies[0];
       final Movie halloween = movies[1];
 
@@ -59,14 +50,17 @@ void main() {
       final AuthRepository authRepository =
           AuthRepository(firebaseAuth: MockFirebaseAuth());
 
+      final FakeFirebaseFirestore firestore = await seededMovieFirestore();
+      final MovieRepository movieRepository =
+          MovieRepository(firestore: firestore);
       final List<Movie> movies = (await tester.runAsync(
-        () => MovieRepository().loadMoviesFromAsset(),
+        movieRepository.loadMoviesFromFirestore,
       ))!;
 
       await tester.pumpWidget(
         MaterialApp(
           home: HomeView(
-            repository: LoadedMovieRepository(movies),
+            repository: movieRepository,
             authRepository: authRepository,
           ),
           routes: {

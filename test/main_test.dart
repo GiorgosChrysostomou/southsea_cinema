@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -10,7 +11,20 @@ import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/main.dart' as app;
 import 'package:southsea_cinema/models/booking.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/views/auth_view.dart';
+
+import 'helpers/movie_fixtures.dart';
+
+Future<app.SouthseaCinemaApp> buildApp(
+  AuthRepository authRepository,
+) async {
+  final FakeFirebaseFirestore firestore = await seededMovieFirestore();
+  return app.SouthseaCinemaApp(
+    authRepository: authRepository,
+    movieRepository: MovieRepository(firestore: firestore),
+  );
+}
 
 Future<void> openSettings(WidgetTester tester) async {
   Navigator.of(tester.element(find.text(appTitle))).pushNamed('/settings');
@@ -46,7 +60,7 @@ void main() {
     final AuthRepository authRepository =
         AuthRepository(firebaseAuth: MockFirebaseAuth());
     await tester.pumpWidget(
-      app.SouthseaCinemaApp(authRepository: authRepository),
+      await buildApp(authRepository),
     );
     await tester.pump();
 
@@ -63,8 +77,8 @@ void main() {
   testWidgets('dark mode switch changes between dark and light themes',
       (WidgetTester tester) async {
     await tester.pumpWidget(
-      app.SouthseaCinemaApp(
-        authRepository: AuthRepository(firebaseAuth: MockFirebaseAuth()),
+      await buildApp(
+        AuthRepository(firebaseAuth: MockFirebaseAuth()),
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
@@ -98,7 +112,7 @@ void main() {
     final AuthRepository authRepository =
         AuthRepository(firebaseAuth: MockFirebaseAuth());
     await tester.pumpWidget(
-      app.SouthseaCinemaApp(authRepository: authRepository),
+      await buildApp(authRepository),
     );
     await tester.pump(const Duration(milliseconds: 500));
     expect(currentThemeMode(tester), ThemeMode.dark);
@@ -113,7 +127,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(
-      app.SouthseaCinemaApp(authRepository: authRepository),
+      await buildApp(authRepository),
     );
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -139,7 +153,7 @@ void main() {
 
     try {
       await tester.pumpWidget(
-        app.SouthseaCinemaApp(authRepository: authRepository),
+        await buildApp(authRepository),
       );
       await tester.pump(const Duration(milliseconds: 500));
 

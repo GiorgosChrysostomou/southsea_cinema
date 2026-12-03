@@ -3,16 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
-import 'package:southsea_cinema/repositories/movie_repository.dart';
 import 'package:southsea_cinema/views/movie_listing.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
+
+import '../helpers/movie_fixtures.dart';
 
 void main() {
   late Movie movie;
 
   setUp(() {
     basketRepository.clearBasket();
-    movie = MovieRepository().getMovies().first;
+    movie = sampleMovies().first;
   });
 
   Future<void> pumpListing(WidgetTester tester) async {

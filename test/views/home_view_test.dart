@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/movie.dart';
@@ -11,6 +12,7 @@ import 'package:southsea_cinema/repositories/auth_repository.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 
 import '../helpers/fake_movie_repository.dart';
+import '../helpers/movie_fixtures.dart';
 
 Widget buildApp(MovieRepository repository) {
   return MaterialApp(
@@ -22,7 +24,10 @@ Widget buildApp(MovieRepository repository) {
 }
 
 Future<void> pumpApp(WidgetTester tester) async {
-  await tester.pumpWidget(buildApp(FakeMovieRepository()));
+  final FakeFirebaseFirestore firestore = await seededMovieFirestore();
+  await tester.pumpWidget(
+    buildApp(MovieRepository(firestore: firestore)),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -47,7 +52,7 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byType(MovieCard), findsNothing);
 
-      completer.complete(MovieRepository().getMovies());
+      completer.complete(sampleMovies());
       await tester.pumpAndSettle();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);

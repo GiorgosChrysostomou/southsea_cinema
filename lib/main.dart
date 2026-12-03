@@ -8,6 +8,7 @@ import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/auth_view.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 import 'package:southsea_cinema/repositories/auth_repository.dart';
+import 'package:southsea_cinema/repositories/movie_repository.dart';
 
 const String darkModePreferenceKey = 'dark_mode_enabled';
 
@@ -21,8 +22,13 @@ Future<void> main() async {
 
 class SouthseaCinemaApp extends StatefulWidget {
   final AuthRepository? authRepository;
+  final MovieRepository? movieRepository;
 
-  const SouthseaCinemaApp({super.key, this.authRepository});
+  const SouthseaCinemaApp({
+    super.key,
+    this.authRepository,
+    this.movieRepository,
+  });
 
   @override
   State<SouthseaCinemaApp> createState() => _SouthseaCinemaAppState();
@@ -102,7 +108,10 @@ class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
       themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
       initialRoute: '/',
       routes: {
-        '/': (context) => HomeView(authRepository: widget.authRepository),
+        '/': (context) => HomeView(
+              repository: widget.movieRepository,
+              authRepository: widget.authRepository,
+            ),
         '/basket': (context) =>
             BasketView(authRepository: widget.authRepository),
         '/auth': (context) => AuthView(authRepository: widget.authRepository),
