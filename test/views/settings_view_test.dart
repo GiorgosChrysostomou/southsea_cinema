@@ -104,6 +104,30 @@ void main() {
     expect(newsSwitch.value, isTrue);
   });
 
+  testWidgets('Shows a message when the appearance setting cannot be saved',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SettingsView(
+          isDarkMode: true,
+          onDarkModeChanged: (_) async {
+            throw StateError('preference write failed');
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final Finder darkModeSwitch =
+        find.widgetWithText(SwitchListTile, 'Dark mode');
+    await tester.ensureVisible(darkModeSwitch);
+    await tester.tap(darkModeSwitch);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not save appearance setting.'), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(darkModeSwitch).value, isTrue);
+  });
+
   testWidgets('Saving stores the profile under the named keys',
       (WidgetTester tester) async {
     await pumpSettings(tester);
