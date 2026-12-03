@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "487091612078",
+    "project_id": "southsea-cinema-6d623",
+    "storage_bucket": "southsea-cinema-6d623.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:487091612078:android:524883337ea68dfac4403f",
+        "android_client_info": {
+          "package_name": "com.southseacinema.southsea_cinema"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-4wUzq7KhskWDGkBnTrAZGY6LBAA1bbg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
