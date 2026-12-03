@@ -56,23 +56,14 @@ class _AuthViewState extends State<AuthView> {
     return null;
   }
 
-  Future<void> _submit() async {
-    if (_isSubmitting || !_formKey.currentState!.validate()) return;
-
+  Future<void> _runAuth(Future<void> Function() action) async {
+    if (_isSubmitting) return;
     setState(() {
       _isSubmitting = true;
     });
 
     try {
-      final String email = _emailController.text.trim();
-      final String password = _passwordController.text;
-
-      if (_isLogin) {
-        await _authRepository.signIn(email, password);
-      } else {
-        await _authRepository.signUp(email, password);
-      }
-
+      await action();
       if (!mounted) return;
       Navigator.of(context).pop();
     } on FirebaseAuthException catch (error) {
@@ -87,6 +78,27 @@ class _AuthViewState extends State<AuthView> {
         });
       }
     }
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final String email = _emailController.text.trim();
+    final String password = _passwordController.text;
+
+    await _runAuth(() async {
+      if (_isLogin) {
+        await _authRepository.signIn(email, password);
+      } else {
+        await _authRepository.signUp(email, password);
+      }
+    });
+  }
+
+  Future<void> _signInWithGoogle() {
+    return _runAuth(() async {
+      await _authRepository.signInWithGoogle();
+    });
   }
 
   void _toggleMode() {
@@ -160,6 +172,20 @@ class _AuthViewState extends State<AuthView> {
                 PrimaryButton(
                   label: _isLogin ? 'Log in' : 'Create account',
                   onPressed: _submit,
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const Key('google-sign-in'),
+                  onPressed: _isSubmitting ? null : _signInWithGoogle,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    side: BorderSide(color: colors.primary),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
+                    ),
+                  ),
+                  icon: const Icon(Icons.login),
+                  label: const Text('Continue with Google'),
                 ),
                 TextButton(
                   onPressed: _toggleMode,

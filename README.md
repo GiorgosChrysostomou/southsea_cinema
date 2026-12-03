@@ -13,7 +13,7 @@ The app is a Flutter implementation of the [Southsea Cinema website](https://sou
 - View past bookings. A new database is initialized with three sample bookings.
 - Save customer name, email, phone number, and cinema-news preference with `SharedPreferencesAsync`.
 - Switch between light and dark themes. The selected theme is saved with `SharedPreferencesAsync`; dark mode is the default.
-- Create an account or log in with Firebase email/password authentication, and view or sign out of the account from the navigation drawer.
+- Create an account or log in with Firebase email/password or Google authentication, and view or sign out of the account from the navigation drawer.
 
 ## Platform
 

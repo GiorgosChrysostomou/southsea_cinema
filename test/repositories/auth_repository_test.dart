@@ -35,6 +35,32 @@ void main() {
       expect((await nextUser)?.email, 'sam@example.com');
     });
 
+    test('signs in with Google using the web popup', () async {
+      final MockFirebaseAuth firebaseAuth = MockFirebaseAuth(
+        mockUser: MockUser(email: 'google@example.com'),
+      );
+      final AuthRepository repository =
+          AuthRepository(firebaseAuth: firebaseAuth);
+
+      final User? user = await repository.signInWithGoogle(isWeb: true);
+
+      expect(user?.email, 'google@example.com');
+      expect(repository.currentUser?.email, 'google@example.com');
+    });
+
+    test('uses the native Google provider outside the web', () async {
+      final MockFirebaseAuth firebaseAuth = MockFirebaseAuth(
+        mockUser: MockUser(email: 'google@example.com'),
+      );
+      final AuthRepository repository =
+          AuthRepository(firebaseAuth: firebaseAuth);
+
+      final User? user = await repository.signInWithGoogle(isWeb: false);
+
+      expect(user?.email, 'google@example.com');
+      expect(repository.currentUser?.email, 'google@example.com');
+    });
+
     test('signs out the current user', () async {
       final MockFirebaseAuth firebaseAuth = MockFirebaseAuth(
         mockUser: MockUser(email: 'sam@example.com'),

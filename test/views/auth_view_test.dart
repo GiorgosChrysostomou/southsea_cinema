@@ -47,6 +47,7 @@ void main() {
 
     expect(find.text("Don't have an account? Sign up"), findsOneWidget);
     expect(find.byKey(const Key('auth-confirm-password')), findsNothing);
+    expect(find.text('Continue with Google'), findsOneWidget);
 
     await tester.tap(find.text("Don't have an account? Sign up"));
     await tester.pumpAndSettle();
@@ -54,6 +55,7 @@ void main() {
     expect(find.text('Create account'), findsOneWidget);
     expect(find.text('Already have an account? Log in'), findsOneWidget);
     expect(find.byKey(const Key('auth-confirm-password')), findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
     await tester.pumpAndSettle();
@@ -183,6 +185,40 @@ void main() {
 
     expect(find.text('Not signed in'), findsOneWidget);
     expect(find.widgetWithText(ElevatedButton, 'Sign in'), findsOneWidget);
+  });
+
+  testWidgets('Google sign-in returns and shows the account email',
+      (WidgetTester tester) async {
+    final AuthRepository authRepository = AuthRepository(
+      firebaseAuth: MockFirebaseAuth(
+        mockUser: MockUser(email: 'google@example.com'),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(title: const Text('Cinema')),
+          drawer: NavDrawer(authRepository: authRepository),
+          body: const Text('Previous screen'),
+        ),
+        routes: {
+          '/auth': (context) => AuthView(authRepository: authRepository),
+        },
+      ),
+    );
+    Navigator.of(tester.element(find.text('Previous screen')))
+        .pushNamed('/auth');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('google-sign-in')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Previous screen'), findsOneWidget);
+    expect(authRepository.currentUser?.email, 'google@example.com');
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    expect(find.text('google@example.com'), findsOneWidget);
   });
 }
 
