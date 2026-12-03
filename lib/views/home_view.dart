@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/models/movie.dart';
@@ -7,8 +8,9 @@ import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
 class HomeView extends StatefulWidget {
   final MovieRepository? repository;
+  final FirebaseAuth? auth;
 
-  const HomeView({super.key, this.repository});
+  const HomeView({super.key, this.repository, this.auth});
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -61,7 +63,7 @@ class _HomeViewState extends State<HomeView> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemCount: _movies.length,
       itemBuilder: (context, index) {
-        return MovieCard(movie: _movies[index]);
+        return MovieCard(movie: _movies[index], auth: widget.auth);
       },
     );
   }
@@ -72,7 +74,7 @@ class _HomeViewState extends State<HomeView> {
       appBar: AppBar(
         title: const Text(appTitle),
       ),
-      drawer: const NavDrawer(),
+      drawer: NavDrawer(auth: widget.auth),
       body: _buildBody(),
     );
   }

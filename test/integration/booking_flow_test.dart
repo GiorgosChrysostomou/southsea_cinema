@@ -7,6 +7,7 @@ import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 
 import '../helpers/fake_cinema_database.dart';
+import '../helpers/fake_firebase_auth.dart';
 
 class LoadedMovieRepository extends MovieRepository {
   final List<Movie> movies;
@@ -54,6 +55,7 @@ void main() {
     testWidgets('add tickets, remove one film and check out',
         (WidgetTester tester) async {
       final FakeCinemaDatabase database = FakeCinemaDatabase();
+      final FakeFirebaseAuth auth = FakeFirebaseAuth();
 
       final List<Movie> movies = (await tester.runAsync(
         () => MovieRepository().loadMoviesFromAsset(),
@@ -61,9 +63,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          home: HomeView(repository: LoadedMovieRepository(movies)),
+          home: HomeView(repository: LoadedMovieRepository(movies), auth: auth),
           routes: {
-            '/basket': (context) => BasketView(database: database),
+            '/basket': (context) => BasketView(database: database, auth: auth),
           },
         ),
       );

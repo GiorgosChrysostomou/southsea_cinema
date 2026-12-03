@@ -1,8 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
+import 'package:southsea_cinema/widgets/primary_button.dart';
 
 class NavDrawer extends StatelessWidget {
-  const NavDrawer({super.key});
+  final FirebaseAuth auth;
+
+  NavDrawer({super.key, FirebaseAuth? auth})
+      : auth = auth ?? FirebaseAuth.instance;
 
   @override
   Widget build(BuildContext context) {
@@ -39,12 +44,83 @@ class NavDrawer extends StatelessWidget {
                 ],
               ),
             ),
+            _AccountHeader(auth: auth),
             const DrawerTile(title: 'Home', route: '/'),
             const DrawerTile(title: 'My Basket', route: '/basket'),
             const DrawerTile(title: 'My Settings', route: '/settings'),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AccountHeader extends StatelessWidget {
+  final FirebaseAuth auth;
+
+  const _AccountHeader({required this.auth});
+
+  Future<void> _signOut(BuildContext context) async {
+    try {
+      await auth.signOut();
+    } on FirebaseAuthException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? error.code)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+
+    return StreamBuilder<User?>(
+      stream: auth.authStateChanges(),
+      builder: (context, snapshot) {
+        final User? user = snapshot.data;
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          color: colors.surface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.account_circle,
+                    color: colors.onSurfaceVariant,
+                    size: 32,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      user?.email ?? 'Not signed in',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              PrimaryButton(
+                label: user == null ? 'Sign in' : 'Sign out',
+                onPressed: user == null
+                    ? () {
+                        Navigator.pop(context);
+                        Navigator.pushNamed(context, '/auth');
+                      }
+                    : () => _signOut(context),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

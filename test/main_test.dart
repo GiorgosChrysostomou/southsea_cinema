@@ -8,6 +8,9 @@ import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/main.dart' as app;
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/views/auth_view.dart';
+
+import 'helpers/fake_firebase_auth.dart';
 
 Future<void> openSettings(WidgetTester tester) async {
   Navigator.of(tester.element(find.text(appTitle))).pushNamed('/settings');
@@ -38,17 +41,27 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
   });
 
-  testWidgets('main starts the cinema app', (WidgetTester tester) async {
-    app.main();
+  testWidgets('app opens its authentication route',
+      (WidgetTester tester) async {
+    final FakeFirebaseAuth auth = FakeFirebaseAuth();
+    await tester.pumpWidget(app.SouthseaCinemaApp(auth: auth));
     await tester.pump();
 
     expect(find.byType(MaterialApp), findsOneWidget);
     expect(find.text(appTitle), findsOneWidget);
+
+    Navigator.of(tester.element(find.text(appTitle))).pushNamed('/auth');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AuthView), findsOneWidget);
+    expect(find.text('Log in'), findsWidgets);
   });
 
   testWidgets('dark mode switch changes between dark and light themes',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const app.SouthseaCinemaApp());
+    await tester.pumpWidget(
+      app.SouthseaCinemaApp(auth: FakeFirebaseAuth()),
+    );
     await tester.pump(const Duration(milliseconds: 500));
 
     final MaterialApp materialApp =
@@ -77,7 +90,8 @@ void main() {
 
   testWidgets('loads the saved theme after the app restarts',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const app.SouthseaCinemaApp());
+    final FakeFirebaseAuth auth = FakeFirebaseAuth();
+    await tester.pumpWidget(app.SouthseaCinemaApp(auth: auth));
     await tester.pump(const Duration(milliseconds: 500));
     expect(currentThemeMode(tester), ThemeMode.dark);
 
@@ -90,13 +104,14 @@ void main() {
     );
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(const app.SouthseaCinemaApp());
+    await tester.pumpWidget(app.SouthseaCinemaApp(auth: auth));
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(currentThemeMode(tester), ThemeMode.light);
   });
 
   testWidgets('basket route loads saved bookings', (WidgetTester tester) async {
+    final FakeFirebaseAuth auth = FakeFirebaseAuth();
     final String? bookingNumber = await tester.runAsync(() async {
       final String number = await cinemaDatabase.getNextBookingNumber();
       await cinemaDatabase.saveBooking(
@@ -112,7 +127,7 @@ void main() {
     expect(bookingNumber, isNotNull);
 
     try {
-      await tester.pumpWidget(const app.SouthseaCinemaApp());
+      await tester.pumpWidget(app.SouthseaCinemaApp(auth: auth));
       await tester.pump(const Duration(milliseconds: 500));
 
       Navigator.of(tester.element(find.text(appTitle))).pushNamed('/basket');

@@ -7,6 +7,7 @@ import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
 
 import '../helpers/fake_cinema_database.dart';
+import '../helpers/fake_firebase_auth.dart';
 
 void main() {
   late Movie movie;
@@ -32,7 +33,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        home: BasketView(database: database),
+        home: BasketView(database: database, auth: FakeFirebaseAuth()),
       ),
     );
     await tester.pumpAndSettle();
@@ -209,7 +210,10 @@ void main() {
         (WidgetTester tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          home: BasketView(database: BrokenCinemaDatabase()),
+          home: BasketView(
+            database: BrokenCinemaDatabase(),
+            auth: FakeFirebaseAuth(),
+          ),
         ),
       );
       await tester.pumpAndSettle();

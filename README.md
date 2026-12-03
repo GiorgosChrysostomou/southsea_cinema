@@ -13,6 +13,7 @@ The app is a Flutter implementation of the [Southsea Cinema website](https://sou
 - View past bookings. A new database is initialized with three sample bookings.
 - Save customer name, email, phone number, and cinema-news preference with `SharedPreferencesAsync`.
 - Switch between light and dark themes. The selected theme is saved with `SharedPreferencesAsync`; dark mode is the default.
+- Create an account or log in with Firebase email/password authentication, and view or sign out of the account from the navigation drawer.
 
 ## Platform
 
@@ -70,7 +71,7 @@ southsea_cinema/
 │   └── images/                   # Film poster images
 ├── lib/
 │   ├── constants.dart            # App title and theme colours
-│   ├── main.dart                 # App themes, routes, and saved theme choice
+│   ├── main.dart                 # Firebase initialization, app themes, and routes
 │   ├── database/
 │   │   └── cinema_db.dart        # SQLite bookings, items, and migrations
 │   ├── models/
@@ -81,13 +82,14 @@ southsea_cinema/
 │   │   ├── basket_repository.dart # In-memory ticket basket
 │   │   └── movie_repository.dart  # Movie data loading
 │   ├── views/
+│   │   ├── auth_view.dart        # Email/password login and account creation
 │   │   ├── basket_view.dart      # Basket, checkout, and past bookings
 │   │   ├── home_view.dart        # Film list
 │   │   ├── movie_listing.dart    # Film details and ticket selection
 │   │   └── settings_view.dart    # Customer profile and appearance settings
 │   └── widgets/
 │       ├── movie_card.dart       # Film card used in the film list
-│       ├── nav_drawer.dart       # App navigation drawer
+│       ├── nav_drawer.dart       # Navigation and Firebase account actions
 │       └── primary_button.dart   # Reusable primary button
 ├── test/
 │   ├── database/                # SQLite database tests
@@ -106,6 +108,8 @@ southsea_cinema/
 ### App dependencies
 
 - `cupertino_icons`: Cupertino-style icons.
+- `firebase_core`: initializes Firebase for the app.
+- `firebase_auth`: email/password authentication and account-state updates.
 - `shared_preferences`: device-local profile and theme preferences, using `SharedPreferencesAsync`.
 - `sqflite`: local SQLite database for bookings.
 - `path`: database file path construction.

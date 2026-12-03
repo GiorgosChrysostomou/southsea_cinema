@@ -5,12 +5,15 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 
+import '../helpers/fake_firebase_auth.dart';
+
 Future<void> pumpSettings(WidgetTester tester) async {
   await tester.pumpWidget(
-    const MaterialApp(
+    MaterialApp(
       home: SettingsView(
         isDarkMode: true,
         onDarkModeChanged: _ignoreDarkModeChange,
+        auth: FakeFirebaseAuth(),
       ),
     ),
   );
@@ -113,6 +116,7 @@ void main() {
           onDarkModeChanged: (_) async {
             throw StateError('preference write failed');
           },
+          auth: FakeFirebaseAuth(),
         ),
       ),
     );

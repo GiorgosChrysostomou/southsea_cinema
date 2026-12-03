@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
@@ -9,8 +10,9 @@ import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
 class BasketView extends StatefulWidget {
   final CinemaDatabase? database;
+  final FirebaseAuth? auth;
 
-  const BasketView({super.key, this.database});
+  const BasketView({super.key, this.database, this.auth});
 
   @override
   State<BasketView> createState() => _BasketViewState();
@@ -271,7 +273,7 @@ class _BasketViewState extends State<BasketView> {
       appBar: AppBar(
         title: const Text('My Basket'),
       ),
-      drawer: const NavDrawer(),
+      drawer: NavDrawer(auth: widget.auth),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

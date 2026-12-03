@@ -8,11 +8,12 @@ import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/movie_listing.dart';
 import 'package:southsea_cinema/widgets/movie_card.dart';
 
+import '../helpers/fake_firebase_auth.dart';
 import '../helpers/fake_movie_repository.dart';
 
 Widget buildApp(MovieRepository repository) {
   return MaterialApp(
-    home: HomeView(repository: repository),
+    home: HomeView(repository: repository, auth: FakeFirebaseAuth()),
   );
 }
 

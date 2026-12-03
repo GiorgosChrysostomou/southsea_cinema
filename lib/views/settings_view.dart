@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
@@ -12,11 +13,13 @@ const String profileEmailNewsKey = 'profile_email_news';
 class SettingsView extends StatefulWidget {
   final bool isDarkMode;
   final Future<void> Function(bool) onDarkModeChanged;
+  final FirebaseAuth? auth;
 
   const SettingsView({
     super.key,
     required this.isDarkMode,
     required this.onDarkModeChanged,
+    this.auth,
   });
 
   @override
@@ -113,7 +116,7 @@ class _SettingsViewState extends State<SettingsView> {
       appBar: AppBar(
         title: const Text('My Settings'),
       ),
-      drawer: const NavDrawer(),
+      drawer: NavDrawer(auth: widget.auth),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Form(
