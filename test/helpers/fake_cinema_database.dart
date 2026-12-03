@@ -1,10 +1,12 @@
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/booking_item.dart';
 
 class FakeCinemaDatabase extends CinemaDatabase {
   final List<Booking> saved = [];
   final bool failSaving;
   int _nextId = 1;
+  int _nextItemId = 1;
 
   FakeCinemaDatabase({bool withSamples = false, this.failSaving = false}) {
     if (withSamples) {
@@ -15,12 +17,25 @@ class FakeCinemaDatabase extends CinemaDatabase {
   }
 
   Booking _withId(Booking booking) {
+    final int bookingId = _nextId++;
+
     return Booking(
-      id: _nextId++,
+      id: bookingId,
       bookingNumber: booking.bookingNumber,
       summary: booking.summary,
       total: booking.total,
       date: booking.date,
+      items: booking.items
+          .map(
+            (item) => BookingItem(
+              id: _nextItemId++,
+              bookingId: bookingId,
+              movieTitle: item.movieTitle,
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
+            ),
+          )
+          .toList(),
     );
   }
 

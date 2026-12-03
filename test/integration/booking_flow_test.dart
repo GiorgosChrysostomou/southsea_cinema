@@ -141,6 +141,10 @@ void main() {
       expect(database.saved.length, 1);
       expect(database.saved.first.summary, '1 x ${movies[1].title}');
       expect(database.saved.first.total, 7.5);
+      expect(database.saved.first.items, hasLength(1));
+      expect(database.saved.first.items.single.movieTitle, movies[1].title);
+      expect(database.saved.first.items.single.quantity, 1);
+      expect(database.saved.first.items.single.unitPrice, 7.5);
     });
   });
 }

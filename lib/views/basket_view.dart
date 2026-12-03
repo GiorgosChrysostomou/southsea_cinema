@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/booking_item.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
@@ -58,6 +59,15 @@ class _BasketViewState extends State<BasketView> {
         .map((item) => '${item.quantity} x ${item.movie.title}')
         .join(', ');
     final double total = basketRepository.total;
+    final List<BookingItem> bookingItems = items
+        .map(
+          (item) => BookingItem(
+            movieTitle: item.movie.title,
+            quantity: item.quantity,
+            unitPrice: item.movie.ticketPrice,
+          ),
+        )
+        .toList();
 
     String bookingNumber;
     try {
@@ -68,6 +78,7 @@ class _BasketViewState extends State<BasketView> {
           summary: summary,
           total: total,
           date: DateTime.now(),
+          items: bookingItems,
         ),
       );
     } catch (error) {
@@ -103,6 +114,18 @@ class _BasketViewState extends State<BasketView> {
   String _formatDate(DateTime date) {
     return '${_twoDigits(date.day)}/${_twoDigits(date.month)}/${date.year} '
         '${_twoDigits(date.hour)}:${_twoDigits(date.minute)}';
+  }
+
+  String _bookingItemsSummary(Booking booking) {
+    if (booking.items.isEmpty) return booking.summary;
+
+    return booking.items
+        .map(
+          (item) => '${item.movieTitle}: ${item.quantity} x '
+              '£${item.unitPrice.toStringAsFixed(2)} each = '
+              '£${item.lineTotal.toStringAsFixed(2)}',
+        )
+        .join('\n');
   }
 
   List<Widget> _buildBasket(List<BasketItem> items, ColorScheme colors) {
@@ -223,7 +246,7 @@ class _BasketViewState extends State<BasketView> {
                 ),
               ),
               subtitle: Text(
-                '${booking.summary}\n'
+                '${_bookingItemsSummary(booking)}\n'
                 'Total: ${booking.formattedTotal} - '
                 '${_formatDate(booking.date)}',
                 style: TextStyle(

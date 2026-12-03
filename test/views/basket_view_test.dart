@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/booking_item.dart';
 import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
@@ -167,6 +168,43 @@ void main() {
       expect(top2, lessThan(top1));
     });
 
+    testWidgets('shows item details when a booking has item rows',
+        (WidgetTester tester) async {
+      final FakeCinemaDatabase database = FakeCinemaDatabase();
+      await database.saveBooking(
+        Booking(
+          bookingNumber: 'SC-0001',
+          summary: '2 x The Batman, 1 x Dune',
+          total: 27.5,
+          date: DateTime(2026, 11, 1, 19, 30),
+          items: [
+            BookingItem(
+              movieTitle: 'The Batman',
+              quantity: 2,
+              unitPrice: 10,
+            ),
+            BookingItem(
+              movieTitle: 'Dune',
+              quantity: 1,
+              unitPrice: 7.5,
+            ),
+          ],
+        ),
+      );
+
+      await pumpBasket(tester, database);
+
+      expect(
+        find.textContaining('The Batman: 2 x £10.00 each = £20.00'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Dune: 1 x £7.50 each = £7.50'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Total: £27.50'), findsOneWidget);
+    });
+
     testWidgets('shows an error message when bookings cannot be loaded',
         (WidgetTester tester) async {
       await tester.pumpWidget(
@@ -195,6 +233,10 @@ void main() {
       expect(database.saved.first.bookingNumber, 'SC-0001');
       expect(database.saved.first.summary, '2 x The Batman');
       expect(database.saved.first.total, 20.0);
+      expect(database.saved.first.items, hasLength(1));
+      expect(database.saved.first.items.single.movieTitle, 'The Batman');
+      expect(database.saved.first.items.single.quantity, 2);
+      expect(database.saved.first.items.single.unitPrice, 10.0);
     });
 
     testWidgets('continues numbering after the existing bookings',

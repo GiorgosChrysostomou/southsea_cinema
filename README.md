@@ -9,7 +9,7 @@ The app is a Flutter implementation of the [Southsea Cinema website](https://sou
 - Browse films and screening details loaded from `assets/data/movies.json`, with poster images from `assets/images/`.
 - Open a film listing, choose up to five tickets, and add them to the basket.
 - Review ticket quantities and totals, remove tickets, or clear the basket.
-- Check out to save a numbered booking (for example, `SC-0004`) in a local SQLite database.
+- Check out to save a numbered booking (for example, `SC-0004`) and its film, quantity, and unit-price rows in a local SQLite database.
 - View past bookings. A new database is initialized with three sample bookings.
 - Save customer name, email, phone number, and cinema-news preference with `SharedPreferencesAsync`.
 - Switch between light and dark themes. The selected theme is saved with `SharedPreferencesAsync`; dark mode is the default.
@@ -72,9 +72,10 @@ southsea_cinema/
 │   ├── constants.dart            # App title and theme colours
 │   ├── main.dart                 # App themes, routes, and saved theme choice
 │   ├── database/
-│   │   └── cinema_db.dart        # SQLite bookings and booking numbers
+│   │   └── cinema_db.dart        # SQLite bookings, items, and migrations
 │   ├── models/
 │   │   ├── booking.dart          # Booking data model
+│   │   ├── booking_item.dart     # Per-film booking item data model
 │   │   └── movie.dart            # Movie data model
 │   ├── repositories/
 │   │   ├── basket_repository.dart # In-memory ticket basket

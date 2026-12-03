@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/booking_item.dart';
 
 void main() {
   setUpAll(() {
@@ -19,12 +23,17 @@ void main() {
     await cinemaDb.close();
   });
 
-  Booking makeBooking(String number, {double total = 7.5}) {
+  Booking makeBooking(
+    String number, {
+    double total = 7.5,
+    List<BookingItem> items = const [],
+  }) {
     return Booking(
       bookingNumber: number,
       summary: '1 x Test Film',
       total: total,
       date: DateTime(2026, 11, 1, 19, 30),
+      items: items,
     );
   }
 
@@ -33,10 +42,17 @@ void main() {
       final Database db = await cinemaDb.database;
       final List<Map<String, Object?>> tables = await db.rawQuery(
         "SELECT name FROM sqlite_master WHERE type = 'table' "
-        "AND name = 'bookings'",
+        "AND name IN (?, ?)",
+        [CinemaDatabase.bookingTable, CinemaDatabase.bookingItemsTable],
       );
 
-      expect(tables.length, 1);
+      expect(
+        tables.map((row) => row['name']),
+        containsAll([
+          CinemaDatabase.bookingTable,
+          CinemaDatabase.bookingItemsTable,
+        ]),
+      );
     });
 
     test('adds the sample bookings when first created', () async {
@@ -95,6 +111,72 @@ void main() {
       expect(saved.summary, '2 x Halloween (1978)');
       expect(saved.total, 15.0);
       expect(saved.date, DateTime(2026, 11, 7, 21, 0));
+    });
+
+    test('saves and loads a booking with its items', () async {
+      final Booking booking = makeBooking(
+        'SC-0004',
+        total: 22.5,
+        items: [
+          BookingItem(
+            movieTitle: 'Dracula (1931)',
+            quantity: 2,
+            unitPrice: 7.5,
+          ),
+          BookingItem(
+            movieTitle: 'Halloween (1978)',
+            quantity: 1,
+            unitPrice: 7.5,
+          ),
+        ],
+      );
+
+      final int bookingId = await cinemaDb.saveBooking(booking);
+      final Booking saved = (await cinemaDb.getAllBookings()).first;
+
+      expect(saved.id, bookingId);
+      expect(saved.items, hasLength(2));
+      expect(saved.items.first.bookingId, bookingId);
+      expect(saved.items.first.movieTitle, 'Dracula (1931)');
+      expect(saved.items.first.quantity, 2);
+      expect(saved.items.first.unitPrice, 7.5);
+      expect(saved.items.first.lineTotal, 15.0);
+      expect(saved.items.last.movieTitle, 'Halloween (1978)');
+      expect(saved.total, 22.5);
+    });
+
+    test('rolls back a booking when one of its item inserts fails', () async {
+      final Database db = await cinemaDb.database;
+      final Booking booking = makeBooking(
+        'SC-0004',
+        items: [
+          BookingItem(
+            movieTitle: 'Dracula (1931)',
+            quantity: 2,
+            unitPrice: 7.5,
+          ),
+          BookingItem(
+            movieTitle: 'Invalid ticket',
+            quantity: 0,
+            unitPrice: 7.5,
+          ),
+        ],
+      );
+
+      await expectLater(
+        cinemaDb.saveBooking(booking),
+        throwsA(isA<DatabaseException>()),
+      );
+
+      expect(
+        await db.query(
+          CinemaDatabase.bookingTable,
+          where: 'bookingNumber = ?',
+          whereArgs: ['SC-0004'],
+        ),
+        isEmpty,
+      );
+      expect(await db.query(CinemaDatabase.bookingItemsTable), isEmpty);
     });
 
     test('rejects a duplicate booking number', () async {
@@ -159,5 +241,53 @@ void main() {
 
       expect((await cinemaDb.getAllBookings()).length, 3);
     });
+  });
+
+  test('upgrading version 1 preserves bookings and creates item table',
+      () async {
+    final Directory temporaryDirectory =
+        await Directory.systemTemp.createTemp('cinema_db_migration_');
+    final String path = join(temporaryDirectory.path, 'cinema.db');
+
+    final Database versionOneDatabase = await openDatabase(
+      path,
+      version: 1,
+      onCreate: (Database db, int version) async {
+        await db.execute('''
+          CREATE TABLE ${CinemaDatabase.bookingTable} (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            bookingNumber TEXT NOT NULL UNIQUE,
+            summary TEXT NOT NULL,
+            total REAL NOT NULL,
+            date TEXT NOT NULL
+          )
+        ''');
+        await db.insert(
+          CinemaDatabase.bookingTable,
+          makeBooking('SC-0042').toMap(),
+        );
+      },
+    );
+    await versionOneDatabase.close();
+
+    final CinemaDatabase upgradedDatabase = CinemaDatabase(path: path);
+    try {
+      final List<Booking> bookings = await upgradedDatabase.getAllBookings();
+      expect(bookings, hasLength(1));
+      expect(bookings.single.bookingNumber, 'SC-0042');
+      expect(bookings.single.summary, '1 x Test Film');
+      expect(bookings.single.items, isEmpty);
+
+      final Database upgradedConnection = await upgradedDatabase.database;
+      final List<Map<String, Object?>> tables = await upgradedConnection
+          .rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'");
+      expect(
+        tables.map((row) => row['name']),
+        contains(CinemaDatabase.bookingItemsTable),
+      );
+    } finally {
+      await upgradedDatabase.close();
+      await temporaryDirectory.delete(recursive: true);
+    }
   });
 }
