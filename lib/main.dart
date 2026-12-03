@@ -1,27 +1,86 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 
+const String darkModePreferenceKey = 'dark_mode_enabled';
+
 void main() {
   runApp(const SouthseaCinemaApp());
 }
 
-class SouthseaCinemaApp extends StatelessWidget {
+class SouthseaCinemaApp extends StatefulWidget {
   const SouthseaCinemaApp({super.key});
+
+  @override
+  State<SouthseaCinemaApp> createState() => _SouthseaCinemaAppState();
+}
+
+class _SouthseaCinemaAppState extends State<SouthseaCinemaApp> {
+  final SharedPreferencesAsync _prefs = SharedPreferencesAsync();
+  bool _isDarkMode = true;
+  bool _userChangedTheme = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDarkMode();
+  }
+
+  Future<void> _loadDarkMode() async {
+    final bool? savedDarkMode = await _prefs.getBool(darkModePreferenceKey);
+
+    if (!mounted || _userChangedTheme) return;
+
+    setState(() {
+      _isDarkMode = savedDarkMode ?? true;
+    });
+  }
+
+  Future<void> _setDarkMode(bool isDarkMode) async {
+    _userChangedTheme = true;
+    await _prefs.setBool(darkModePreferenceKey, isDarkMode);
+
+    if (!mounted) return;
+
+    setState(() {
+      _isDarkMode = isDarkMode;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: appTitle,
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
+      theme: ThemeData.light().copyWith(
+        scaffoldBackgroundColor: cinemaLightBackground,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: cinemaBrand,
+          brightness: Brightness.light,
+          primary: cinemaBrand,
+          surface: cinemaLightSurface,
+          onSurface: cinemaLightFont,
+          onSurfaceVariant: cinemaLightFontMuted,
+        ),
+        appBarTheme: AppBarTheme(
+          backgroundColor: cinemaLightSurface,
+          iconTheme: IconThemeData(color: cinemaBrand),
+          titleTextStyle: cinemaHeaderStyle.copyWith(color: cinemaLightFont),
+          elevation: 0,
+        ),
+      ),
+      darkTheme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: cinemaBackground,
         colorScheme: ColorScheme.fromSeed(
           seedColor: cinemaBrand,
+          brightness: Brightness.dark,
           primary: cinemaBrand,
           surface: cinemaSurface,
+          onSurface: cinemaFontWhite,
+          onSurfaceVariant: cinemaFontMuted,
         ),
         appBarTheme: const AppBarTheme(
           backgroundColor: cinemaSurface,
@@ -30,11 +89,15 @@ class SouthseaCinemaApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
+      themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
       initialRoute: '/',
       routes: {
         '/': (context) => const HomeView(),
         '/basket': (context) => const BasketView(),
-        '/settings': (context) => const SettingsView(),
+        '/settings': (context) => SettingsView(
+              isDarkMode: _isDarkMode,
+              onDarkModeChanged: _setDarkMode,
+            ),
       },
     );
   }

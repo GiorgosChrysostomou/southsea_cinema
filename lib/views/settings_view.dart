@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 
@@ -11,7 +10,14 @@ const String profilePhoneKey = 'profile_phone';
 const String profileEmailNewsKey = 'profile_email_news';
 
 class SettingsView extends StatefulWidget {
-  const SettingsView({super.key});
+  final bool isDarkMode;
+  final Future<void> Function(bool) onDarkModeChanged;
+
+  const SettingsView({
+    super.key,
+    required this.isDarkMode,
+    required this.onDarkModeChanged,
+  });
 
   @override
   State<SettingsView> createState() => _SettingsViewState();
@@ -31,6 +37,8 @@ class _SettingsViewState extends State<SettingsView> {
   final TextEditingController _phoneController = TextEditingController();
 
   bool _emailNews = false;
+
+  ColorScheme get _colors => Theme.of(context).colorScheme;
 
   @override
   void initState() {
@@ -85,6 +93,20 @@ class _SettingsViewState extends State<SettingsView> {
     );
   }
 
+  Future<void> _changeDarkMode(bool value) async {
+    try {
+      await widget.onDarkModeChanged(value);
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save appearance setting.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -102,7 +124,6 @@ class _SettingsViewState extends State<SettingsView> {
               const Text(
                 'Customer Profile',
                 style: TextStyle(
-                  color: cinemaFontWhite,
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
@@ -110,16 +131,15 @@ class _SettingsViewState extends State<SettingsView> {
               const SizedBox(height: 24),
               const Text(
                 'First Name',
-                style: TextStyle(color: cinemaFontWhite),
               ),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _firstNameController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Enter your first name',
                   filled: true,
-                  fillColor: cinemaSurface,
-                  border: OutlineInputBorder(),
+                  fillColor: _colors.surface,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -131,16 +151,15 @@ class _SettingsViewState extends State<SettingsView> {
               const SizedBox(height: 20),
               const Text(
                 'Last Name',
-                style: TextStyle(color: cinemaFontWhite),
               ),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _lastNameController,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Enter your last name',
                   filled: true,
-                  fillColor: cinemaSurface,
-                  border: OutlineInputBorder(),
+                  fillColor: _colors.surface,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -152,17 +171,16 @@ class _SettingsViewState extends State<SettingsView> {
               const SizedBox(height: 20),
               const Text(
                 'Email Address',
-                style: TextStyle(color: cinemaFontWhite),
               ),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Enter your email address',
                   filled: true,
-                  fillColor: cinemaSurface,
-                  border: OutlineInputBorder(),
+                  fillColor: _colors.surface,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null ||
@@ -175,17 +193,16 @@ class _SettingsViewState extends State<SettingsView> {
               const SizedBox(height: 20),
               const Text(
                 'Phone Number',
-                style: TextStyle(color: cinemaFontWhite),
               ),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Enter your phone number',
                   filled: true,
-                  fillColor: cinemaSurface,
-                  border: OutlineInputBorder(),
+                  fillColor: _colors.surface,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -197,16 +214,19 @@ class _SettingsViewState extends State<SettingsView> {
               const SizedBox(height: 20),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Email me cinema news',
-                  style: TextStyle(color: cinemaFontWhite),
-                ),
+                title: const Text('Email me cinema news'),
                 value: _emailNews,
                 onChanged: (value) {
                   setState(() {
                     _emailNews = value;
                   });
                 },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Dark mode'),
+                value: widget.isDarkMode,
+                onChanged: _changeDarkMode,
               ),
               const SizedBox(height: 30),
               PrimaryButton(

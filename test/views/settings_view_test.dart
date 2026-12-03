@@ -8,11 +8,16 @@ import 'package:southsea_cinema/views/settings_view.dart';
 Future<void> pumpSettings(WidgetTester tester) async {
   await tester.pumpWidget(
     const MaterialApp(
-      home: SettingsView(),
+      home: SettingsView(
+        isDarkMode: true,
+        onDarkModeChanged: _ignoreDarkModeChange,
+      ),
     ),
   );
   await tester.pumpAndSettle();
 }
+
+Future<void> _ignoreDarkModeChange(bool value) async {}
 
 Future<void> tapSave(WidgetTester tester) async {
   await tester.ensureVisible(find.text('SAVE CHANGES'));
@@ -64,9 +69,15 @@ void main() {
       expect(field.controller!.text, isEmpty);
     }
 
-    final SwitchListTile newsSwitch =
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    final SwitchListTile newsSwitch = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, 'Email me cinema news'),
+    );
     expect(newsSwitch.value, isFalse);
+
+    final SwitchListTile darkModeSwitch = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, 'Dark mode'),
+    );
+    expect(darkModeSwitch.value, isTrue);
   });
 
   testWidgets('Saved profile is loaded when the page opens',
@@ -87,8 +98,9 @@ void main() {
     expect(find.text('sam.example@example.com'), findsOneWidget);
     expect(find.text('07700 900123'), findsOneWidget);
 
-    final SwitchListTile newsSwitch =
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile));
+    final SwitchListTile newsSwitch = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, 'Email me cinema news'),
+    );
     expect(newsSwitch.value, isTrue);
   });
 
@@ -102,9 +114,11 @@ void main() {
     await tester.enterText(fields.at(2), 'sam.example@example.com');
     await tester.enterText(fields.at(3), '07700 900123');
 
-    await tester.ensureVisible(find.byType(SwitchListTile));
+    final Finder newsSwitchFinder =
+        find.widgetWithText(SwitchListTile, 'Email me cinema news');
+    await tester.ensureVisible(newsSwitchFinder);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(newsSwitchFinder);
     await tester.pumpAndSettle();
 
     await tapSave(tester);
@@ -136,9 +150,11 @@ void main() {
     await tester.enterText(fields.at(0), 'Alex');
     await tester.enterText(fields.at(2), 'alex.example@example.com');
 
-    await tester.ensureVisible(find.byType(SwitchListTile));
+    final Finder newsSwitch =
+        find.widgetWithText(SwitchListTile, 'Email me cinema news');
+    await tester.ensureVisible(newsSwitch);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(newsSwitch);
     await tester.pumpAndSettle();
 
     await tapSave(tester);
@@ -161,9 +177,11 @@ void main() {
     await tester.enterText(fields.at(2), 'sam.example@example.com');
     await tester.enterText(fields.at(3), '07700 900123');
 
-    await tester.ensureVisible(find.byType(SwitchListTile));
+    final Finder newsSwitch =
+        find.widgetWithText(SwitchListTile, 'Email me cinema news');
+    await tester.ensureVisible(newsSwitch);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(newsSwitch);
     await tester.pumpAndSettle();
 
     await tapSave(tester);
@@ -178,8 +196,9 @@ void main() {
     expect(find.text('sam.example@example.com'), findsOneWidget);
     expect(find.text('07700 900123'), findsOneWidget);
 
-    final SwitchListTile newsSwitch =
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile));
-    expect(newsSwitch.value, isTrue);
+    final SwitchListTile newsSwitchTile = tester.widget<SwitchListTile>(
+      find.widgetWithText(SwitchListTile, 'Email me cinema news'),
+    );
+    expect(newsSwitchTile.value, isTrue);
   });
 }
