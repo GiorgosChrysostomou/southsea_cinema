@@ -1,1 +1,36 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"southsea-cinema-6d623","appId":"1:487091612078:android:524883337ea68dfac4403f","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"southsea-cinema-6d623","configurations":{"android":"1:487091612078:android:524883337ea68dfac4403f","web":"1:487091612078:web:ab969a514b8d34d4c4403f"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "southsea-cinema-6d623",
+          "appId": "1:487091612078:android:524883337ea68dfac4403f",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "southsea-cinema-6d623",
+          "configurations": {
+            "android": "1:487091612078:android:524883337ea68dfac4403f",
+            "web": "1:487091612078:web:ab969a514b8d34d4c4403f"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

@@ -2,6 +2,10 @@
 
 This repository contains coursework for the **Programming Applications and Programming Languages (M30235)** and **User Experience Design and Implementation (M32605)** modules at the University of Portsmouth.
 
+## Live demo
+
+https://southsea-cinema-6d623.web.app
+
 The app is a Flutter implementation of the [Southsea Cinema website](https://southseacinema.savoysystems.co.uk/SouthseaCinema.dll/). It lets customers browse screenings, choose tickets, manage an in-memory basket, save bookings to Firestore, and sync their profile and appearance settings.
 
 ## Features
@@ -46,6 +50,13 @@ Start an Android emulator/device or Chrome, then run:
 
 ```bash
 flutter run
+```
+
+## Deploying to the web
+
+```bash
+flutter build web
+firebase deploy --only hosting
 ```
 
 ### Seed the Firestore movie catalogue
